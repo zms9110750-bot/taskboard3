@@ -232,7 +232,7 @@ describe('askDraftViewOf · 打上字 ⇒ 同一帧选中 custom', () => {
 			[false, false],
 			'单选互斥：同一次渲染里其它选项全部取消',
 		);
-		/* 「未选择」徽章的亮灭只看这个三态（`AskGroupHead` 的 `unset`）。 */
+		/* 「未选择」徽章的亮灭只看这个三态（`AskQuestionHead` 的 `unset`）。 */
 		assert.equal(shown.pickedState, 'picked');
 		assert.equal(shown.pickedCount, 1);
 	});
