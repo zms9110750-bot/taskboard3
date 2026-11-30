@@ -25,6 +25,7 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis';
+import { SERVICES } from '@taskboard/contracts';
 
 /** 插件名。 */
 export const name = 'taskboard3-permissions';
@@ -34,7 +35,7 @@ export const name = 'taskboard3-permissions';
  *
  * 缺它 ⇒ 本行不激活 ⇒ 浏览器半不加载 ⇒ 权限入口不出现。
  */
-export const inject = ['taskboard3AgentGuard'] as const;
+export const inject = [SERVICES.agentGuard] as const;
 
 /** Host 半：无副作用（激活闸门已经完成它的使命）。 */
 export function apply(_ctx: Context): void {

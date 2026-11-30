@@ -158,8 +158,8 @@ describe('deriveSourceOf —— 该读哪个模板的 derives', () => {
 
 describe('templateLabelOf —— 菜单项的目标模板显示名', () => {
 	const templates: readonly TemplateSummary[] = [
-		{ ref: 'writeCode', displayName: '写代码', kind: 'work', domain: '核心' },
-		{ ref: 'research', displayName: '调研', kind: 'work', domain: '核心' },
+		{ ref: 'writeCode', displayName: '写代码', kind: 'work', domain: '核心', codePrefix: '' },
+		{ ref: 'research', displayName: '调研', kind: 'work', domain: '核心', codePrefix: '' },
 	];
 
 	it('找得到 ⇒ 显示名', () => {

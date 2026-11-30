@@ -20,24 +20,24 @@ import type { Card, TemplateSummary, Workspace as SpaceEntity } from '../../../s
 
 /** 18 个模板摘要（和 `dev/preview/workspace/main.tsx` 的清单同源）。 */
 export const TEMPLATES: readonly TemplateSummary[] = Object.freeze([
-	{ ref: 'userNeed', displayName: '用户任务', kind: 'goal', domain: '核心' },
-	{ ref: 'decision', displayName: '决策', kind: 'design', domain: '核心' },
-	{ ref: 'question', displayName: '提问', kind: 'design', domain: '核心' },
-	{ ref: 'research', displayName: '调研', kind: 'work', domain: '核心' },
-	{ ref: 'demo', displayName: '演示', kind: 'work', domain: '核心' },
-	{ ref: 'verify', displayName: '校验', kind: 'work', domain: '核心' },
-	{ ref: 'delivery', displayName: '交付', kind: 'record', domain: '核心' },
-	{ ref: 'archive', displayName: '留档', kind: 'record', domain: '核心' },
-	{ ref: 'blocker', displayName: '阻碍', kind: 'record', domain: '核心' },
-	{ ref: 'retro', displayName: '复盘', kind: 'record', domain: '核心' },
-	{ ref: 'expectedMismatch', displayName: '预期不符', kind: 'goal', domain: '代码' },
-	{ ref: 'newFeature', displayName: '新增功能', kind: 'goal', domain: '代码' },
-	{ ref: 'optimize', displayName: '项目优化', kind: 'goal', domain: '代码' },
-	{ ref: 'writeTests', displayName: '编写测试', kind: 'goal', domain: '代码' },
-	{ ref: 'architecture', displayName: '技术架构', kind: 'design', domain: '代码' },
-	{ ref: 'interfaceUi', displayName: '接口界面', kind: 'design', domain: '代码' },
-	{ ref: 'lowLevel', displayName: '底层实现', kind: 'design', domain: '代码' },
-	{ ref: 'writeCode', displayName: '编写代码', kind: 'work', domain: '代码' },
+	{ ref: 'userNeed', displayName: '用户任务', kind: 'goal', domain: '核心', codePrefix: '' },
+	{ ref: 'decision', displayName: '决策', kind: 'design', domain: '核心', codePrefix: '' },
+	{ ref: 'question', displayName: '提问', kind: 'design', domain: '核心', codePrefix: '' },
+	{ ref: 'research', displayName: '调研', kind: 'work', domain: '核心', codePrefix: '' },
+	{ ref: 'demo', displayName: '演示', kind: 'work', domain: '核心', codePrefix: '' },
+	{ ref: 'verify', displayName: '校验', kind: 'work', domain: '核心', codePrefix: '' },
+	{ ref: 'delivery', displayName: '交付', kind: 'record', domain: '核心', codePrefix: '' },
+	{ ref: 'archive', displayName: '留档', kind: 'record', domain: '核心', codePrefix: '' },
+	{ ref: 'blocker', displayName: '阻碍', kind: 'record', domain: '核心', codePrefix: '' },
+	{ ref: 'retro', displayName: '复盘', kind: 'record', domain: '核心', codePrefix: '' },
+	{ ref: 'expectedMismatch', displayName: '预期不符', kind: 'goal', domain: '代码', codePrefix: '' },
+	{ ref: 'newFeature', displayName: '新增功能', kind: 'goal', domain: '代码', codePrefix: '' },
+	{ ref: 'optimize', displayName: '项目优化', kind: 'goal', domain: '代码', codePrefix: '' },
+	{ ref: 'writeTests', displayName: '编写测试', kind: 'goal', domain: '代码', codePrefix: '' },
+	{ ref: 'architecture', displayName: '技术架构', kind: 'design', domain: '代码', codePrefix: '' },
+	{ ref: 'interfaceUi', displayName: '接口界面', kind: 'design', domain: '代码', codePrefix: '' },
+	{ ref: 'lowLevel', displayName: '底层实现', kind: 'design', domain: '代码', codePrefix: '' },
+	{ ref: 'writeCode', displayName: '编写代码', kind: 'work', domain: '代码', codePrefix: '' },
 ]);
 
 /** 类别中文名（产品里由 `/api/kinds` 注入；预览写死设计图上那四个词）。 */
@@ -64,7 +64,7 @@ function at(month: number, day: number, hour: number, minute: number): number {
 	return new Date(2026, month - 1, day, hour, minute, 0, 0).getTime();
 }
 
-/** 一条历史（多带一个 `actor` —— `types.ts` 的 `HistoryEntry` 没声明它，但 core 会写）。 */
+/** 一条历史（带 `actor` —— wire 的 `HistoryEntry` 与 core 同键，见 `@taskboard/contracts`）。 */
 interface PreviewHistory {
 	readonly at: number;
 	readonly action: string;

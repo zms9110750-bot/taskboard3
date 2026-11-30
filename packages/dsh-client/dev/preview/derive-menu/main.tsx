@@ -105,15 +105,15 @@ const PARENTS: readonly { readonly card: Card; readonly derives: readonly { read
 
 /** 模板清单（菜单项要显示目标模板名）。 */
 const TEMPLATES: readonly TemplateSummary[] = [
-	{ ref: 'writeCode', displayName: '写代码', kind: 'work', domain: '核心' },
-	{ ref: 'writeTests', displayName: '写测试', kind: 'work', domain: '核心' },
-	{ ref: 'verify', displayName: '验证', kind: 'work', domain: '核心' },
-	{ ref: 'research', displayName: '调研', kind: 'work', domain: '核心' },
-	{ ref: 'decision', displayName: '决策', kind: 'work', domain: '核心' },
-	{ ref: 'interfaceUi', displayName: '接口界面', kind: 'work', domain: '核心' },
-	{ ref: 'demo', displayName: '演示', kind: 'work', domain: '核心' },
-	{ ref: 'question', displayName: '提问', kind: 'work', domain: '核心' },
-	{ ref: 'archive', displayName: '归档', kind: 'work', domain: '核心' },
+	{ ref: 'writeCode', displayName: '写代码', kind: 'work', domain: '核心', codePrefix: '' },
+	{ ref: 'writeTests', displayName: '写测试', kind: 'work', domain: '核心', codePrefix: '' },
+	{ ref: 'verify', displayName: '验证', kind: 'work', domain: '核心', codePrefix: '' },
+	{ ref: 'research', displayName: '调研', kind: 'work', domain: '核心', codePrefix: '' },
+	{ ref: 'decision', displayName: '决策', kind: 'work', domain: '核心', codePrefix: '' },
+	{ ref: 'interfaceUi', displayName: '接口界面', kind: 'work', domain: '核心', codePrefix: '' },
+	{ ref: 'demo', displayName: '演示', kind: 'work', domain: '核心', codePrefix: '' },
+	{ ref: 'question', displayName: '提问', kind: 'work', domain: '核心', codePrefix: '' },
+	{ ref: 'archive', displayName: '归档', kind: 'work', domain: '核心', codePrefix: '' },
 ];
 
 /** 预览页面。 */

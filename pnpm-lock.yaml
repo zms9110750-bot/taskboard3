@@ -17,6 +17,8 @@ importers:
 
   packages/bundle: {}
 
+  packages/contracts: {}
+
   packages/core:
     dependencies:
       '@taskboard/protocol':
@@ -34,6 +36,9 @@ importers:
       '@deepseek-ai/cordis':
         specifier: ^4.1.0
         version: 4.1.0
+      '@taskboard/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@taskboard/core':
         specifier: workspace:*
         version: link:../core
@@ -59,6 +64,9 @@ importers:
 
   packages/dsh-agent-guard:
     dependencies:
+      '@taskboard/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@taskboard/core':
         specifier: workspace:*
         version: link:../core
@@ -81,12 +89,18 @@ importers:
 
   packages/dsh-agent-loop:
     dependencies:
+      '@taskboard/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@taskboard/protocol':
         specifier: workspace:*
         version: link:../protocol
 
   packages/dsh-client:
     dependencies:
+      '@taskboard/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@taskboard/protocol':
         specifier: workspace:*
         version: link:../protocol
@@ -124,6 +138,9 @@ importers:
 
   packages/dsh-core:
     dependencies:
+      '@taskboard/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@taskboard/core':
         specifier: workspace:*
         version: link:../core
@@ -136,6 +153,10 @@ importers:
         version: link:../io
 
   packages/dsh-permissions:
+    dependencies:
+      '@taskboard/contracts':
+        specifier: workspace:*
+        version: link:../contracts
     devDependencies:
       '@taskboard/core':
         specifier: workspace:*
@@ -164,6 +185,9 @@ importers:
 
   packages/dsh-tools:
     dependencies:
+      '@taskboard/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@taskboard/core':
         specifier: workspace:*
         version: link:../core
@@ -191,6 +215,9 @@ importers:
 
   packages/store:
     dependencies:
+      '@taskboard/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@taskboard/core':
         specifier: workspace:*
         version: link:../core

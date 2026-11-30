@@ -11,6 +11,12 @@
  *   `getPermission` / `setPermission`（权限框的 store 用）。
  */
 
+import type {
+	PermissionAxisOption as WirePermissionAxisOption,
+	PermissionLevels as WirePermissionLevels,
+	PermissionSnapshot,
+} from '@taskboard/contracts';
+
 import type { Envelope, FailEnvelope, OkEnvelope } from './types.ts';
 
 /**
@@ -73,26 +79,17 @@ export type FetchLike = (
 
 /**
  * `GET /permission` 的响应（字段逐字对齐服务端的 `PermissionState`）。
+ *
+ * 形状真值在 `@taskboard/contracts` 的 `PermissionSnapshot` —— 本包只是改个
+ * 语义名，不再手抄一遍。
  */
-export interface PermissionData {
-	readonly cardActionLevel: string;
-	readonly toolGuardLevel: string;
-	readonly cardActionOptions: readonly PermissionAxisOption[];
-	readonly toolGuardOptions: readonly PermissionAxisOption[];
-}
+export type PermissionData = PermissionSnapshot;
 
 /** 一个档位的渲染素材（服务端 options 数组的元素）。 */
-export interface PermissionAxisOption {
-	readonly value: string;
-	readonly label: string;
-	readonly description: string;
-}
+export type PermissionAxisOption = WirePermissionAxisOption;
 
 /** `POST /permission` 的回声（只有两条轴的值，不含选项表）。 */
-export interface PermissionLevels {
-	readonly cardActionLevel: string;
-	readonly toolGuardLevel: string;
-}
+export type PermissionLevels = WirePermissionLevels;
 
 /** 权限面客户端。 */
 export interface PermissionsApi {

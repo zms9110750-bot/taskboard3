@@ -26,7 +26,7 @@ import {
 	sectionsOf,
 	type HistoryEntryLike,
 } from '../src/pure/card-detail.ts';
-import type { Card } from '../src/types.ts';
+import type { Card, HistoryEntry } from '../src/types.ts';
 
 /* ── 夹具 ── */
 
@@ -59,8 +59,8 @@ function card(over: Partial<Card> = {}): Card {
 	};
 }
 
-/** 一条历史。 */
-function entry(at: number, action: string, actor: 'ai' | 'user', detail?: unknown): HistoryEntryLike {
+/** 一条历史（wire 的 `HistoryEntry` 现在带 `actor`，与 core 同键）。 */
+function entry(at: number, action: string, actor: 'ai' | 'user', detail?: unknown): HistoryEntry {
 	return detail === undefined ? { at, action, actor } : { at, action, actor, detail };
 }
 

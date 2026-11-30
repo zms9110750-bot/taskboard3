@@ -104,12 +104,12 @@ export const TOOLS: readonly ToolEntry[] = [...HOST_NAMES, ...TASKBOARD_NAMES].m
 
 /** 模板清单（3 个领域、6 个模板）。 */
 export const TEMPLATES: readonly TemplateSummary[] = [
-	{ ref: 'tpl-arch', displayName: '技术架构', kind: 'builtin', domain: '代码' },
-	{ ref: 'tpl-bug', displayName: '预期不符', kind: 'builtin', domain: '代码' },
-	{ ref: 'tpl-review', displayName: '代码评审', kind: 'builtin', domain: '代码' },
-	{ ref: 'tpl-plan', displayName: '计划', kind: 'builtin', domain: '核心' },
-	{ ref: 'tpl-meeting', displayName: '会议纪要', kind: 'user', domain: '核心' },
-	{ ref: 'tpl-doc', displayName: '文档', kind: 'user', domain: '文档' },
+	{ ref: 'tpl-arch', displayName: '技术架构', kind: 'builtin', domain: '代码', codePrefix: '' },
+	{ ref: 'tpl-bug', displayName: '预期不符', kind: 'builtin', domain: '代码', codePrefix: '' },
+	{ ref: 'tpl-review', displayName: '代码评审', kind: 'builtin', domain: '代码', codePrefix: '' },
+	{ ref: 'tpl-plan', displayName: '计划', kind: 'builtin', domain: '核心', codePrefix: '' },
+	{ ref: 'tpl-meeting', displayName: '会议纪要', kind: 'user', domain: '核心', codePrefix: '' },
+	{ ref: 'tpl-doc', displayName: '文档', kind: 'user', domain: '文档', codePrefix: '' },
 ];
 
 /** 权限策略快照（形状对齐 `GET /api/tool-policy`）。 */

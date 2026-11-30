@@ -41,6 +41,7 @@
 //   可直接改：build/prepack 先删 lib 再编译（tsc -b --clean 也删不掉已移出 program 的文件，必须真删目录）。
 // TODO(审查): engines >=22.13.0 与 test 脚本直接 `node --test test/*.test.ts`（无 flag）不匹配——免 flag 的 TS 类型剥离是 22.18+（推断，需按实际 node 版本核实）。
 //   需用户决定：抬 engines，还是给脚本加 --experimental-strip-types。
+import { SERVICES } from '@taskboard/contracts';
 import type { Taskboard } from '@taskboard/core';
 
 import { createTools } from './tools.ts';
@@ -61,13 +62,13 @@ export const name = 'taskboard3-tools';
  */
 // TODO(审查): inject 列了 taskboard3DefaultWorkspaceId，但它的值传到 createTools 后没有任何工具读（见 106-114 与 tools.ts:240-246）；
 //   缺它会让整行不激活，而实际能力并不需要它。需跨包确认后二选一：删出 inject，或确认 tools 包仍消费 ctx.resolveDefaultWorkspace。
-export const inject = ['taskboard3Core', 'taskboard3DefaultWorkspaceId', 'tools'] as const;
+export const inject = [SERVICES.core, SERVICES.defaultWorkspaceId, 'tools'] as const;
 
 /** 本插件行的配置。 */
 export interface Config {}
 
-/** `@taskboard/dsh-agent-guard` provide 的服务名（只读它的一个布尔）。 */
-const AGENT_GUARD_SERVICE = 'taskboard3AgentGuard';
+/** `@taskboard/dsh-agent-guard` provide 的服务名（只读它的一个布尔；真值在 `@taskboard/contracts`）。 */
+const AGENT_GUARD_SERVICE = SERVICES.agentGuard;
 
 // TODO(审查): 这里手写 ctx 形状（Cordis 实际有 Context/Plugin 类型），还带 get?/effect? 可选探测与 subagents 字段；
 //   后者在真实 ctx 下永远走 ctx.get 分支（95-96）⇒ 死字段。可直接改用 cordis 的 Context 类型（依赖版本需确认），
