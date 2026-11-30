@@ -12,8 +12,8 @@
  *
  * ```
  * · 本文件（packages/dsh/src/sse.ts）
- * · packages/dsh/src/http.ts 里 `GET /api/events` 那一段
- * · packages/dsh/src/http.ts 的 `RouteDeps.events` 字段
+ * · packages/dsh/src/http/routes-bus.ts 里 `GET /api/events` 那一段
+ * · packages/dsh/src/http/context.ts 的 `RouteDeps.events` 字段
  * · packages/dsh/src/index.ts 里 `createSseHub(bus)` 与 `disposeAll` 的 `hub.closeAll()`
  * · packages/dsh/test/sse.test.ts
  * ```

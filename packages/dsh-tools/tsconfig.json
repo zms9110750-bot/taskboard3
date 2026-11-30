@@ -4,7 +4,7 @@
     "rootDir": "./src",
     "outDir": "./lib",
     "declarationDir": "./lib/types",
-    "tsBuildInfoFile": "./tsconfig.tsbuildinfo",
+    "tsBuildInfoFile": "./lib/.tsbuildinfo",
     "types": ["node"]
   },
   "include": ["src/**/*.ts"],

@@ -3,7 +3,7 @@
  *
  * ## 三件事，不多做
  *
- * 1. **HTTP 路由** —— 浏览器侧读写的唯一通道（`src/http.ts`）
+ * 1. **HTTP 路由** —— 浏览器侧读写的唯一通道（`src/http/`）
  * 2. **AI 工具** —— 把 core 的能力包成模型可调用的工具（`src/tools.ts`）
  * 3. **斜杠命令** —— `/taskboard`（`src/commands.ts`）
  *
@@ -75,7 +75,7 @@ import type { StoreInspection } from '@taskboard/contracts';
 import type { Bus, Taskboard } from '@taskboard/core';
 
 import { registerCommands } from './commands.ts';
-import { mountRoutes } from './http.ts';
+import { mountRoutes } from './http/index.ts';
 import { createSseHub } from './sse.ts';
 import type { CommandsLike, ConnectionLike, IncomingLike, OutgoingLike, WebServerLike } from './types.ts';
 
@@ -181,7 +181,7 @@ export function apply(ctx: ApplyContext, config: Config = {}): void {
 	 * ```
 	 * · 本段的 `bus` / `hub`（`createSseHub(bus)`）
 	 * · `src/sse.ts` 整个文件
-	 * · `http.ts` 的 `GET /api/events` 与 `RouteDeps.events`
+	 * · `http/routes-bus.ts` 的 `GET /api/events` 与 `RouteDeps.events`
 	 * · `disposeAll` 里的 `hub.closeAll()`
 	 * · `@taskboard/dsh-core` 的 `BUS_SERVICE` / `createBus()` / `createTaskboard({ ..., bus })`
 	 * ```
@@ -247,10 +247,10 @@ export function apply(ctx: ApplyContext, config: Config = {}): void {
 		events: hub,
 		/*
 		 * `GET /api/tools` 的处理器由 `@taskboard/dsh-agent-guard` 那一行提供。
-		 * 那一行被关掉 ⇒ 服务不存在 ⇒ 本包拿到 `undefined` ⇒ 请求落到 `src/http.ts` 的 404。
+		 * 那一行被关掉 ⇒ 服务不存在 ⇒ 本包拿到 `undefined` ⇒ 请求落到 `src/http/index.ts` 的兜底 404。
 		 *
 		 * ⚠ **两件事别混**：
-		 *   · **包**是硬依赖 —— `src/http.ts` 顶部**静态 import** 了它的公开导出
+		 *   · **包**是硬依赖 —— `src/http/routes-tools.ts` 顶部**静态 import** 了它的公开导出
 		 *     （档位选项表 / 解析与读写函数），所以包必须装；
 		 *   · **服务**是运行时可选的 —— 用 `ctx.get('taskboard3AgentGuard')` 探测，
 		 *     拿不到就当作没装那一行。关掉插件行不会让本行崩（import 的是包的代码，
@@ -292,8 +292,8 @@ export function apply(ctx: ApplyContext, config: Config = {}): void {
 	}
 }
 
-export { createHandler, mountRoutes, ROUTE_PREFIX } from './http.ts';
-export type { RouteDeps } from './http.ts';
+export { createHandler, mountRoutes, ROUTE_PREFIX } from './http/index.ts';
+export type { RouteDeps } from './http/index.ts';
 export { isAdoptTransition } from '@taskboard/core';
 /* ⚠ 原型期脚手架导出 —— 与 `core/src/bus.ts` 同生共死。 */
 export {
