@@ -19,5 +19,5 @@
 	 * 那条导出指向 dsh-client 的 `lib/**` ⇒ 类型解析要求它**先被构建**，
 	 * 所以这里加项目引用，`tsc -b packages/dsh-permissions` 会自动带出它。
 	 */
-	"references": [{ "path": "../dsh-client" }]
+	"references": [{ "path": "../contracts" }, { "path": "../dsh-client" }]
 }

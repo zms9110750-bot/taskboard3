@@ -22,19 +22,15 @@
  * ⚠ **这是它存在的意义**：core 以后给 `Card` 加字段（或改名）而 wire 没跟上，
  *   本文件的差集断言会**编译失败**。不要用 `any` / 放宽断言把它绕过去。
  *
- * ## 已知收窄（core 有、wire 故意没有；core 改了这里必须同步）
+ * ## 没有已知收窄
  *
- * | 子形状 | wire 缺的字段 | 为什么不传 |
- * |---|---|---|
- * | `HistoryEntry` | `actor`（谁引发的这条事件） | 卡详情的历史列表只显示时间 + action 文案，不显示作者 |
- * | `TemplateSummary` | `codePrefix`（编号字母段） | 模板选择器只显示模板名；编号由服务端在建卡时发 |
+ * 2026-11-30 起 wire 类型在 `@taskboard/contracts`，服务端（`@taskboard/dsh`）用
+ * **同一份**类型标注应答。此前这里挂着两条白名单（`HistoryEntry` 缺 `actor`、
+ * `TemplateSummary` 缺 `codePrefix`），现在两条都已补齐 ⇒ `MissingKeys` 必须恒为
+ * `never`。core 若再删/改名/加字段，差集断言会**编译失败**，不需要再维护白名单。
  *
- * TODO(审查): 这两条是「wire 是结构子集」的**现状记录**，不是「它们永远不该有」。
- * 若 UI 要显示「历史作者」或「模板编号前缀」，**wire 补字段需产品决定**；
- * 补字段时把对应差集断言的已知清单改成 `never`（并删掉本表对应行）。
- *
- * ## 为什么 `Workspace` / `TemplateSummary` 用 `Taskboard` 的返回类型取
- *
+ * 为什么 `Workspace` / `TemplateSummary` 用 `Taskboard` 的返回类型取
+ * ------------------------------------------------------------------
  * `@taskboard/core` 的入口按名字导出了 `Card` / `HistoryEntry` 等，但
  * `Workspace`、`TemplateSummary` 只出现在 `Taskboard` 的公开方法签名里。
  * 用 `ReturnType<Taskboard['listWorkspaces']>[number]` 取到的是**同一份**类型，
@@ -155,11 +151,9 @@ type _RelationsNoMissing = Expect<Equal<MissingKeys<CoreRelations, WireRelations
 type _SectionNoExtra = Expect<Equal<ExtraKeys<CoreCardSection, WireCardSection>, never>>;
 type _SectionNoMissing = Expect<Equal<MissingKeys<CoreCardSection, WireCardSection>, never>>;
 
-/* 已知收窄：wire 故意不传 `actor`（见文件头表）。core 再加字段 ⇒ 红。 */
+/* 没有已知收窄：wire 的 `HistoryEntry` 与 core 同键（含 `actor`）。core 再加字段 ⇒ 红。 */
 type _HistoryNoExtra = Expect<Equal<ExtraKeys<CoreHistoryEntry, WireHistoryEntry>, never>>;
-type _HistoryKnownNarrowing = Expect<
-	Equal<MissingKeys<CoreHistoryEntry, WireHistoryEntry>, 'actor'>
->;
+type _HistoryNoMissing = Expect<Equal<MissingKeys<CoreHistoryEntry, WireHistoryEntry>, never>>;
 
 type _HolderNoExtra = Expect<Equal<ExtraKeys<CoreCardHolder, WireCardHolder>, never>>;
 type _HolderNoMissing = Expect<Equal<MissingKeys<CoreCardHolder, WireCardHolder>, never>>;
@@ -173,12 +167,12 @@ type _WorkspaceNoMissing = Expect<Equal<MissingKeys<CoreWorkspace, WireWorkspace
 type _KindNoExtra = Expect<Equal<ExtraKeys<CoreKindDef, WireKindSummary>, never>>;
 type _KindNoMissing = Expect<Equal<MissingKeys<CoreKindDef, WireKindSummary>, never>>;
 
-/* 已知收窄：wire 故意不传 `codePrefix`（见文件头表）。 */
+/* 没有已知收窄：wire 的 `TemplateSummary` 与 core 同键（含 `codePrefix`）。 */
 type _TemplateSummaryNoExtra = Expect<
 	Equal<ExtraKeys<CoreTemplateSummary, WireTemplateSummary>, never>
 >;
-type _TemplateSummaryKnownNarrowing = Expect<
-	Equal<MissingKeys<CoreTemplateSummary, WireTemplateSummary>, 'codePrefix'>
+type _TemplateSummaryNoMissing = Expect<
+	Equal<MissingKeys<CoreTemplateSummary, WireTemplateSummary>, never>
 >;
 
 /**

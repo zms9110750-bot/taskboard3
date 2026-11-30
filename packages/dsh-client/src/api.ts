@@ -19,6 +19,13 @@
  */
 
 import type {
+	ArchiveResult,
+	PermissionAxisOption as WirePermissionAxisOption,
+	PermissionLevels as WirePermissionLevels,
+	PermissionSnapshot,
+	RenderCheckResult,
+} from '@taskboard/contracts';
+import type {
 	ActionResult,
 	Card,
 	Envelope,
@@ -27,6 +34,9 @@ import type {
 	StateData,
 	Workspace,
 } from './types.ts';
+
+/* 权限 / 渲染检查 / 归档的应答形状真值在契约包，这里只沿用本包既有导出名。 */
+export type { ArchiveResult, RenderCheckResult } from '@taskboard/contracts';
 
 // TODO(审查): 无前导斜杠依赖「文档 URL 在站点根」；lead 已确认当前 GUI 在 `/` 可用，但一旦 DSH 上深路径/子路径，会解析到 `/chat/taskboard3/api/...`。可直接改成可注入 base（或从宿主拿 mount base），是否现在做需用户决定。
 /**
@@ -326,54 +336,22 @@ export interface TaskboardApi {
 /**
  * `GET /permission` 的响应。
  *
- * 字段名逐字对齐服务端的 `PermissionState`（`packages/dsh/src/http.ts:179`）。
+ * 形状真值在 `@taskboard/contracts` 的 `PermissionSnapshot`（服务端的
+ * `PermissionView` 是它 + `aiStateChangeAllowed`；客户端不读那个总闸）。
  */
-export interface PermissionData {
-	readonly cardActionLevel: string;
-	readonly toolGuardLevel: string;
-	readonly cardActionOptions: readonly PermissionAxisOption[];
-	readonly toolGuardOptions: readonly PermissionAxisOption[];
-}
+export type PermissionData = PermissionSnapshot;
 
 /** 一个档位的渲染素材（服务端 options 数组的元素）。 */
-export interface PermissionAxisOption {
-	readonly value: string;
-	readonly label: string;
-	readonly description: string;
-}
+export type PermissionAxisOption = WirePermissionAxisOption;
 
 /** `POST /permission` 的回声（只有两条轴的值，不含选项表）。 */
-export interface PermissionLevels {
-	readonly cardActionLevel: string;
-	readonly toolGuardLevel: string;
-}
+export type PermissionLevels = WirePermissionLevels;
 
-/** `POST /render-check` 的响应。 */
-export interface RenderCheckResult {
-	/** 模板实际用到的 `$type`（去重、字母序）。 */
-	readonly required: readonly string[];
-	/** 需要但 UI 没注册的 `$type`（去重、字母序）。空数组 = 全都有。 */
-	readonly missing: readonly string[];
-}
-
-/**
- * `POST /workspaces/:id/archive` / `/unarchive` 的响应。
- *
- * ## 为什么带 `workspace` 而不只给 `changed`
- *
- * 客户端归档后要立刻用新的 `archived` 标记重画 chip。只给 `changed: true`
- * 它还得再发一次 `GET /state` 才能知道新状态 —— 而服务端手上就有这张空间。
+/*
+ * `POST /render-check` 与 `POST /workspaces/:id/archive|unarchive` 的应答形状
+ * 见文件顶部从 `@taskboard/contracts` 的 re-export（`RenderCheckResult` /
+ * `ArchiveResult`）—— 这里不再声明第二份。
  */
-export interface ArchiveResult {
-	/**
-	 * 这次调用**真的改了状态**吗。
-	 *
-	 * `false` = 本来就已是目标状态（幂等，**不是错误**）。
-	 */
-	readonly changed: boolean;
-	/** 归档 / 取消归档之后的空间（`archived` 已是新值）。 */
-	readonly workspace: Workspace | undefined;
-}
 
 /**
  * 造一个 API 客户端。

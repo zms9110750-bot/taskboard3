@@ -422,6 +422,7 @@ Test-Path node_modules/@deepseek-ai/cordis/lib/types/index.d.ts
 ├─ tsconfig.base.json      ⭐ 全局编译选项（唯一的配置来源）
 ├─ scripts/link-worktree.mjs  ⭐ 把 profile 的 @taskboard/* 指向某个 worktree
 └─ packages/
+   ├─ contracts/           ⭐ 跨包契约：7 个 DI 服务名 + wire DTO（零运行时依赖、零 @taskboard 依赖）
    ├─ protocol/            九状态 / 六关系 / 错误码 / 转移判定
    ├─ core/                卡 / 模板 / 搜索 / 状态转移 / 存储端口 / 工具档位策略 / bus(临时)
    ├─ tools/               AI 工具定义层（MCP / DSH 通用，只调 core）
@@ -442,6 +443,7 @@ Test-Path node_modules/@deepseek-ai/cordis/lib/types/index.d.ts
 | 包 | 一句话 | 可替换 |
 |---|---|---|
 | `protocol` | 词汇与判决：9 状态、4 组、6 关系、错误码 | 包级 |
+| `contracts` | 跨包契约：`SERVICES`（7 个 DI 服务名）+ wire DTO；零运行时依赖、零 `@taskboard` 依赖 | ❌ |
 | `core` | 领域逻辑 + `CardStore` 端口 + `ToolPolicyStore`（工具档位策略） | ❌ |
 | `tools` | AI 工具定义层（v2：9 条用户定义 + 原始卡，纯 JSON Schema，MCP / DSH 通用） | ❌ |
 | `io` | SQLite 封装（卡 + kv） | ✅ 可换 |
@@ -458,9 +460,9 @@ Test-Path node_modules/@deepseek-ai/cordis/lib/types/index.d.ts
 ### 构建与测试
 
 ```powershell
-# 构建（按依赖顺序；共 12 个包）
+# 构建（按依赖顺序；共 13 个包）
 node node_modules/typescript/bin/tsc -b `
-  packages/protocol packages/core packages/tools packages/io packages/store `
+  packages/contracts packages/protocol packages/core packages/tools packages/io packages/store `
   packages/dsh-core packages/dsh-tools packages/dsh-agent-guard packages/dsh-agent-loop `
   packages/dsh packages/dsh-client packages/dsh-permissions
 

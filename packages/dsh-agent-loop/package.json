@@ -28,6 +28,7 @@
     "clean": "node -e \"require('node:fs').rmSync('lib',{recursive:true,force:true})\""
   },
   "dependencies": {
+    "@taskboard/contracts": "workspace:*",
     "@taskboard/protocol": "workspace:*"
   },
   "engines": {

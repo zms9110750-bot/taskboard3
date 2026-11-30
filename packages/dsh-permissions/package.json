@@ -28,6 +28,9 @@
     "build": "tsc -b && tsdown",
     "clean": "node -e \"require('node:fs').rmSync('lib',{recursive:true,force:true})\""
   },
+  "dependencies": {
+    "@taskboard/contracts": "workspace:*"
+  },
   "devDependencies": {
     "@taskboard/core": "workspace:*",
     "@taskboard/dsh-client": "workspace:*",

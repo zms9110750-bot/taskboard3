@@ -118,7 +118,7 @@ function card(over: Partial<Card> = {}): Card {
 		note: '',
 		createdAt: T0,
 		adoptedAt: null,
-		history: [{ at: T0, action: 'create' }],
+		history: [{ at: T0, action: 'create', actor: 'user' }],
 		deleted: false,
 		holders: [],
 		unread: { ai: false, user: false },
