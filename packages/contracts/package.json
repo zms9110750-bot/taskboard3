@@ -1,0 +1,24 @@
+{
+  "name": "@taskboard/contracts",
+  "version": "0.1.0-3.a.1",
+  "type": "module",
+  "description": "任务板跨包契约：DI 服务名 + HTTP wire DTO。零运行时依赖、零 @taskboard 依赖，可进浏览器。",
+  "main": "./lib/index.js",
+  "types": "./lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["lib", "src"],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -b",
+    "clean": "node -e \"require('node:fs').rmSync('lib',{recursive:true,force:true})\""
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}
