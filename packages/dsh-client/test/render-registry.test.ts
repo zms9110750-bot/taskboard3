@@ -16,9 +16,9 @@
  *
  * ## 不 import react-dom
  *
- * 渲染器是**普通函数**（`(props) => ReactNode`）。测试只需要构造 `() => null`
- * 这种合法 JS 函数，不需要 React 运行时。`ReactNode` 只是类型，被 Node 的
- * 类型剥离器抹掉。
+ * 渲染器是**对象**（`{ edit?, interact?, freeze }`，见 `ContentRenderer`）。
+ * 测试只需要构造 `{ freeze: () => null }` 这种合法值，不需要 React 运行时。
+ * `ReactNode` 只是类型，被 Node 的类型剥离器抹掉。
  */
 
 import assert from 'node:assert/strict';
@@ -31,12 +31,16 @@ import {
 	registeredTypes,
 	rendererOf,
 	sealRegistry,
-	type RendererComponent,
+	type RegisteredRenderer,
 } from '../src/render-registry.ts';
 
-/** 造一个假渲染器（内容是空的，注册表只管"是谁"，不管"画什么"）。 */
-function fake(): RendererComponent {
-	return () => null;
+/**
+ * 造一个假渲染器（内容是空的，注册表只管"是谁"，不管"画什么"）。
+ *
+ * ⚠ `freeze` 是**必填**的那一阶段：任何渲染器都必须能只读展示自己。
+ */
+function fake(): RegisteredRenderer {
+	return { freeze: () => null };
 }
 
 /* ══════════════════════════════════════════════════════════

@@ -6,9 +6,13 @@
  * > 「分发器写了逻辑。但是找不到注册的渲染器，降级的降级渲染器应该是组件。
  * >   UI 和 tool 的两边都应该如此。」
  *
- * ⇒ 它接受 `RendererProps`（和 `TextContent` / `MarkdownContent` / `AskContent`
- *   同一个签名），所以能**直接**注册进 `setFallbackRenderer()`，不需要 adapter。
- *   需要的东西从 `props.section.payload` 现推：`$type` 和 JSON 树。
+ * ⇒ 它接受 `FallbackRendererProps`（`{ payload, sectionId }`），所以能**直接**
+ *   注册进 `setFallbackRenderer()`，不需要 adapter。需要的东西从 `props.payload`
+ *   现推：`$type` 和 JSON 树。
+ *
+ * ⚠ 它**不是** `ContentRenderer`：三阶段契约的前提是 payload 已经归一
+ *   （`sectionViewOf()` 判完），而这里恰恰是「归一不了 / 没注册」的降级路径。见
+ *   `render-registry.ts` 的 `FallbackRendererProps`。
  *
  * ## 设计要求（`docs/渲染注册表.md` 8.4 节）
  *
@@ -48,7 +52,7 @@ import { useState, type ReactNode } from 'react';
 
 import { jsonPreviewOf } from '../pure/json-preview.ts';
 import { payloadTypeOf } from '../pure/section.ts';
-import type { RendererProps } from '../render-registry.ts';
+import type { FallbackRendererProps } from '../render-registry.ts';
 import { JsonFallback } from './JsonFallback.tsx';
 
 /**
@@ -91,11 +95,12 @@ export function __resetMissingReportsForTest(): void {
 }
 
 /**
- * 组件属性 —— **就是 `RendererProps`**。
+ * 组件属性 —— **就是 `FallbackRendererProps`**。
  *
- * 降级块是渲染器，和三个内置内容组件同等待遇 ⇒ 签名必须一样。
+ * 降级块是「渲染器」的一种（用户要求「降级也应该是组件」）⇒ 签名由注册表定，
+ * 但它拿的是**原始 payload**（还没归一），和三阶段内容渲染器不是同一层。
  */
-export type MissingRendererBlockProps = RendererProps;
+export type MissingRendererBlockProps = FallbackRendererProps;
 
 /**
  * 缺渲染器的降级块。
@@ -103,7 +108,7 @@ export type MissingRendererBlockProps = RendererProps;
  * @param props 见 `MissingRendererBlockProps`
  */
 export function MissingRendererBlock(props: MissingRendererBlockProps): ReactNode {
-	const payload = props.section.payload;
+	const payload = props.payload;
 	const type = payloadTypeOf(payload);
 	reportMissingRenderer(type);
 
