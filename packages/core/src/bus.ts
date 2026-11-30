@@ -1,6 +1,23 @@
 /**
  * 广播总线 —— **原型期脚手架，不是永久事件系统**。
  *
+ * ## 本簇边界（issue #6 第 4 项 / 讨论 #8 §5）
+ *
+ * **消息类型属契约、总线属卡层、SSE 属传输层** —— 三者**不要**合并回一个「消息包」：
+ *
+ * ```
+ * @taskboard/contracts   TaskboardMessage（形状，零依赖）  ← 消息类型
+ *         ↑ 只 import 类型
+ * core（本文件）          Bus / createBus（卡层的通知）      ← 本文件只留这些
+ *         ↑
+ * dsh/src/sse.ts         SseHub / SseFrame（传输层）        ← 不在这
+ * ```
+ *
+ * ⇒ 本文件从 `2026-11-30` 起**只保留总线本身**：`TaskboardMessage` 已迁到
+ *   `@taskboard/contracts`（`message.ts`），这里只做 re-export，旧导入路径不变。
+ *   讨论 #8 拒绝的是「消息 + 通知 + 广播 + 推送合成一个包」——
+ *   因为那样「只要类型」的消费方也会被拖进宿主依赖（Node response / Cordis 服务行）。
+ *
  * ---
  * ## ⚠ 这个文件是临时的，原型完成后要整个拆掉
  *
@@ -26,53 +43,32 @@
  * 3. 删 packages/core/test/bus.test.ts
  * 4. dsh：删 SSE 端点（如果加了）
  * 5. dsh-client：改成直接读接口，不订阅
+ *
+ * 另：`@taskboard/contracts` 的 `TaskboardMessage` 与 `SERVICES.bus` 也一起删
+ *    （它们只为这个脚手架存在）。
  * ```
  *
  * ### 为什么只有一个消息类型，而且故意粗糙
  *
- * ```ts
- * { type: 'card:written', workspaceId, cards }
- * ```
- *
- * **它只说「有事发生」，不说「发生了什么细节」。** 消费方收到就重新拉全量。
- *
- * 精确的类型（`card:created` / `card:changed` 各带不同字段）看起来更好，
- * 但那样**每加一种事件就要改消息类型 ⇒ 消费方跟着改 ⇒ 就变成接口了** ——
- * 那正是用户要避免的东西：接口一旦存在，改动成本就从「改一个类型」变成「改很多地方」。
- *
- * 粗糙 + 消费方自己重拉，意味着**拆掉时消费方本来就没依赖细节**，迁移成本最低。
+ * 形状与理由的**唯一真值**在 `@taskboard/contracts` 的 `message.ts` 文件头
+ * （消息类型迁过去时一并搬了说明）：它只说「有事发生」，不说细节；
+ * 消费方收到就重新拉全量。**不要在这里重复一份说明**（会漂）。
  *
  * ---
  */
 
-import type { Card } from './card.ts';
+import type { TaskboardMessage } from '@taskboard/contracts';
+
+/*
+ * 消息类型的**唯一真值**在 `@taskboard/contracts`（`message.ts`）。
+ * 这里 re-export 是给旧导入路径（`@taskboard/core` / `./bus.ts`）留的兼容面：
+ * 本仓有测试与 `dsh` 从 core 拿这个类型，改路径属于无收益的破坏。
+ */
+export type { TaskboardMessage } from '@taskboard/contracts';
 
 /**
- * 广播消息 —— **原型期专用脚手架**。
- *
- * ⚠ 故意不精确：消费方只当「有事发生」的信号，不解析细节。
+ * 广播总线。
  */
-export interface TaskboardMessage {
-	/**
-	 * 发生了什么。
-	 *
-	 * 原型期**随便加、随便改** —— 消费方不应该 switch 它，
-	 * 只应该「收到就重拉」。
-	 */
-	readonly type: 'card:written';
-	/** 哪个空间变了（消费方据此决定要不要重拉）。 */
-	readonly workspaceId: string;
-	/**
-	 * 被写的卡。
-	 *
-	 * **当前恒为单元素数组** —— 唯一的 emit 点是 `persist`，一次只写一张卡。
-	 * 沿树重算会**多次** `persist`（每张父卡一次），所以消费方会收到多条消息
-	 * 而不是一条带多张卡的消息（那是刻意接受的原型期浪费）。
-	 */
-	readonly cards: readonly Card[];
-}
-
-/** 广播总线。 */
 export interface Bus {
 	/**
 	 * 广播一条消息。

@@ -7,8 +7,13 @@
  *    `provide` / `inject` 双方共用（字符串拼错不再静默失配）。
  * 2. **wire DTO**（`wire.ts`）：跨 HTTP 边界的 JSON 形状，服务端与浏览器共用
  *    （客户端 re-export，旧导入路径不变；服务端用它标注应答）。
+ *    同类的还有**消息类型**（`message.ts` 的 `TaskboardMessage`）：总线 / SSE 的形状。
  * 3. **端口形状**（`validation.ts`）：`ValidationPort` —— 校验能力的接口面，
  *    实现留在 core，换实现靠 `provide('taskboard3Validation', …)`（issue #6 第 3 项）。
+ *
+ * ⚠ **消息相关的东西按簇分开放，不要合并成一个「消息包」**（讨论 #8 §5）：
+ *   消息类型在这里（契约），`Bus` 在 `core`（卡层），`SseHub` 在 `dsh`（传输层），
+ *   toast 在 `dsh-client`（UI）。各文件头都写了这条边界。
  *
  * ## 硬约束（不要破坏）
  *
@@ -56,3 +61,9 @@ export type {
 	ToolPolicyView,
 	Workspace,
 } from './wire.ts';
+
+/*
+ * 消息类型（讨论 #8 §5：消息类型属契约，总线属卡层，SSE 属传输层）。
+ * 总线与 SSE 自己 re-export / import 这一份，不各写一遍。
+ */
+export type { TaskboardMessage } from './message.ts';
