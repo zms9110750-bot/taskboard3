@@ -2,7 +2,7 @@
   "name": "@taskboard/store",
   "version": "0.1.0-3.a.1",
   "type": "module",
-  "description": "任务板存储的默认实现：node:sqlite。可整行替换。",
+  "description": "任务板存储的默认实现：node:sqlite（含 SQLite 实现本身，原 @taskboard/io 并入）。可整行替换。",
   "main": "./lib/index.js",
   "types": "./lib/types/index.d.ts",
   "exports": {
@@ -29,8 +29,7 @@
   },
   "dependencies": {
     "@taskboard/contracts": "workspace:*",
-    "@taskboard/core": "workspace:*",
-    "@taskboard/io": "workspace:*"
+    "@taskboard/core": "workspace:*"
   },
   "engines": {
     "node": ">=22.13.0"

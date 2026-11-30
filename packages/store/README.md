@@ -2,7 +2,8 @@
 
 任务板存储的**默认实现**，一个 Cordis 插件行。它只做两件事：
 
-1. 用 `@taskboard/io` 的 `createSqliteStore(dataDir)` 造一个 `CardStore`；
+1. 用本包 `src/sqlite.ts` 的 `createSqliteStore(dataDir)` 造一个 `CardStore`
+   （该实现 `2026-11-30` 从 `@taskboard/io` 并入本包，issue #6 第 2 项）；
 2. 把它注册成 `taskboard3Store` 服务，并在卸载时关闭。
 
 上层（`@taskboard/core` 及其消费者）只认 `CardStore` 接口。**换实现 = 关掉本行 +
@@ -38,7 +39,7 @@ ctx.effect(() => () => { void store.close().catch(report) }, 'taskboard3-store: 
 
 - `close()` 的 Promise **不保证被 await**（Cordis 的 disposer 签名不要求）；
 - 因此本行必须自己接住拒绝 —— 否则是未处理的 Promise rejection，可能让进程退出；
-- 实现方不要依赖「调用方会等一下再删库」。我们的 `@taskboard/io` 在 `close()` 里
+- 实现方不要依赖「调用方会等一下再删库」。本包的默认实现（`src/sqlite.ts`）在 `close()` 里
   同步完成 `db.close()`，所以关闭后立即删除库文件是安全的（Windows 上也不会 EBUSY）。
 
 ## kv 键空间

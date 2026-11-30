@@ -63,7 +63,7 @@
 //   其它偏差抓不到（「disposer 返回 Promise」已在 #32 改为 await，不再靠假设）。
 //   可直接改：加 type-only Plugin 契约断言，或一个真 Cordis 冒烟测试。
 // TODO(审查): [test] 无重复激活/HMR 测试：apply 两次会开两个 SQLite 连接、provide 两次；框架是否 dispose-before-apply 未验证。
-// TODO(审查): [架构建议] 若只服务 DSH：评估 ctx.storageDomain（open/get/closeAll）托管 SQLite，替代 @taskboard/io + 自管 close；
+// TODO(审查): [架构建议] 若只服务 DSH：评估 ctx.storageDomain（open/get/closeAll）托管 SQLite，替代本包自带的 sqlite.ts + 自管 close；
 //   需用户裁定是否放弃 MCP/独立可跑。
 
 import { resolve } from 'node:path';
@@ -71,7 +71,7 @@ import { resolve } from 'node:path';
 import type { Context } from '@deepseek-ai/cordis';
 import { SERVICES } from '@taskboard/contracts';
 import type { CardStore } from '@taskboard/core';
-import { createSqliteStore } from '@taskboard/io';
+import { createSqliteStore } from './sqlite.ts';
 
 /** Cordis 插件名。 */
 export const name = 'taskboard3-store';
@@ -149,10 +149,61 @@ export function apply(ctx: ApplyContext, config: Config): void {
 	 *   紧接着删数据目录会撞 EBUSY 窗口；自己 catch 还会把失败吞成一行 console，
 	 *   Cordis 想记也记不到（它自己的 catch 会走 `ctx.logger.error`）。
 	 *
-	 *   `close()` 已幂等（`io/src/sqlite.ts` 的 `closed` 标志），所以 Cordis 卸载与
+	 *   `close()` 已幂等（`./sqlite.ts` 的 `closed` 标志），所以 Cordis 卸载与
 	 *   测试清理各调一次都安全。
 	 */
 	ctx.effect(() => () => store.close(), 'taskboard3-store: close database');
 
 	ctx.provide<CardStore>(STORE_SERVICE, store);
 }
+
+/*
+ * ──────────────────────────────────────────────────────────────────────────
+ * 原 `@taskboard/io` 的持久化实现（2026-11-30 并入本包，issue #6 第 2 项）
+ * ──────────────────────────────────────────────────────────────────────────
+ *
+ * 讨论 #8 第 5 节：`io`（D 持久化）与 `store`（E 装配）**行为上是两簇**，
+ * 但「只有一个实现、只有一个消费者」⇒ 裁定**接受合并**（打包便利，
+ * 概念上不要当成同一能力）。迁移方式：源文件逐字搬过来，本包入口
+ * 再导出 `createSqliteStore`（旧 `@taskboard/io` 的消费方改包名即可）。
+ *
+ * ```
+ * core/src/ports.ts     CardStore 接口（纯声明，零 node: import）
+ *    ↑
+ *    └── ./sqlite.ts     本包：SQLite 实现（真 IO 都在这里）  ← 默认
+ *        ├── ./index.ts  本文件：插件行（provide / effect）—— E 簇
+ *        └── 别人的实现   给 `createTaskboard({ store })` 传一个满足 CardStore 的对象
+ * ```
+ *
+ * **`core` 不认识本包的具体实现** —— 依赖单向：本包 → `core`，且只
+ * `import type` core（core 在 package.json 里仍是运行时依赖，但类型上只用端口）。
+ *
+ * 设计动机（用户 `2026-11-23` 原话）、表结构与实现细节在 `sqlite.ts` 文件头。
+ */
+
+/*
+ * TODO(审查) 汇总 —— 原 `@taskboard/io` 的包配置 / 产物 / 架构问题，并入后仍成立。
+ * 源码内问题见 sqlite.ts 对应位置的内联 TODO；2026-11-25 pkg-io 只读审查。
+ *
+ * ~~TODO(审查): 产物 lib/types/index.d.ts 里的 './sqlite.ts' 是否为陈旧产物~~
+ *   ⚠ 2026-11-30 验真：**不是陈旧产物**，是 tsc 5.9 的声明输出行为 ——
+ *   `lib/index.js` 里已改写成 `./sqlite.js`，而 `.d.ts` 保留 `./sqlite.ts`；
+ *   全仓同形（`core` / `dsh` / `contracts` 的 `lib/types/*.d.ts` 一样保留 `.ts`），
+ *   且 `tsc -p tsconfig.test.json` exit 0（10 个测试文件 import `@taskboard/store`
+ *   的 `createSqliteStore`，类型解析成功）⇒ 无需处理，本条关闭。
+ * TODO(审查): test 缺两类用例：kv 重开持久、同 id 跨 workspace。加用例即可。可直接改。
+ * TODO(审查): 架构上应在 core 暴露 CardSchema/parseCard，并把 CardStore conformance
+ *   测试放 core 供各实现复用（现有 SQLite 用例是从 core 搬来的）。需 lead/用户决定。
+ * TODO(审查): 端口无 delete/purge，现阶段 OK；若将来加「彻底删除」，需扩端口或
+ *   实现内部按 deleted+时间清理 —— 语义变更，需用户决定。
+ */
+
+/**
+ * SQLite 实现的入口（原 `@taskboard/io` 的包出口）。
+ *
+ * 保留这个再导出，是为了让原来 `import { createSqliteStore } from '@taskboard/io'`
+ * 的消费方（`dsh` / `dsh-core` / `dsh-tools` / `dsh-agent-guard` / `dsh-client` 的测试夹具）
+ * 只改包名、不改导入名 —— 接口面与迁移前一致。
+ */
+export { createSqliteStore } from './sqlite.ts';
+

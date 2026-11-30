@@ -101,11 +101,12 @@ import {
  * 那让 **core 依赖了 `node:sqlite`**，于是「存储可替换」只写在注释里：
  * 换实现的人仍然要把 core 连同它的 SQLite 拖进来。
  *
- * ⇒ SQLite 实现搬到 `@taskboard/io`。core 只认 `CardStore` 端口，
+ * ⇒ SQLite 实现搬到了独立包（当时叫 `@taskboard/io`，`2026-11-30` 并入
+ *   `@taskboard/store`，issue #6 第 2 项）。core 只认 `CardStore` 端口，
  *   **不认识任何具体实现**。测试要内存实现就传内存实现。
  *
  * ```ts
- * import { createSqliteStore } from '@taskboard/io';
+ * import { createSqliteStore } from '@taskboard/store';
  * createTaskboard({ store: createSqliteStore(dir) });   // ✅
  * createTaskboard({ dataDir: dir });                    // ❌ 编译错误
  * ```
@@ -1826,7 +1827,8 @@ export function createTaskboard(options: TaskboardOptions): Taskboard {
  * ⇒ 内部怎么分文件是 core 的自由，对外面只暴露这一个面。
  *
  * ⚠ **SQLite 实现不在 core**（用户 `2026-11-23` 的拆分）：
- *   它在 `@taskboard/io`。core 只导出 `CardStore` **接口**，
+ *   它在持久化那一侧（`2026-11-30` 起是 `@taskboard/store`，原 `@taskboard/io`）。
+ *   core 只导出 `CardStore` **接口**，
  *   不认识任何具体实现 —— 这才让「换实现」从注释变成事实。
  */
 

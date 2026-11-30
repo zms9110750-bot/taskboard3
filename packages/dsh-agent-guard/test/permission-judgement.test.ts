@@ -608,7 +608,7 @@ describe('Taskboard：四档持久化 + 判定接两条轴', () => {
 		/*
 		 * ⚠ 「重开实例」用例要和 tb **共用同一个 store** —— 内存 store 每次
 		 *   createMemoryStore() 都是空库，那样测不到「core 写进端口又读回」。
-		 *   SQLite 的真落盘归 @taskboard/io 的测试。
+		 *   SQLite 的真落盘归 @taskboard/store 的测试。
 		 */
 		shared = createMemoryStore();
 		tb = createTaskboard({ store: shared , builtinTemplates: false });

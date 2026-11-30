@@ -8,8 +8,8 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "build": "tsc -b packages/contracts packages/protocol packages/core packages/tools packages/io packages/store packages/dsh-core packages/dsh-tools packages/dsh-agent-guard packages/dsh-agent-loop packages/dsh packages/dsh-client packages/dsh-permissions",
-    "clean": "node -e \"const{rmSync}=require('node:fs');for(const p of ['contracts','protocol','core','tools','io','store','dsh-core','dsh-tools','dsh-agent-guard','dsh-agent-loop','dsh','dsh-client','dsh-permissions'])rmSync('packages/'+p+'/lib',{recursive:true,force:true})\"",
+    "build": "tsc -b packages/contracts packages/protocol packages/core packages/tools packages/store packages/dsh-core packages/dsh-tools packages/dsh-agent-guard packages/dsh-agent-loop packages/dsh packages/dsh-client packages/dsh-permissions",
+    "clean": "node -e \"const{rmSync}=require('node:fs');for(const p of ['contracts','protocol','core','tools','store','dsh-core','dsh-tools','dsh-agent-guard','dsh-agent-loop','dsh','dsh-client','dsh-permissions'])rmSync('packages/'+p+'/lib',{recursive:true,force:true})\"",
     "test": "node --test \"packages/*/test/**/*.test.ts\"",
     "check:dev": "tsc -p packages/dsh-client/tsconfig.dev.json && tsc -p packages/dsh-permissions/tsconfig.dev.json",
     "check:test-types": "tsc -p tsconfig.test.json",

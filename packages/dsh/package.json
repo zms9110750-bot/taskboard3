@@ -49,7 +49,7 @@
   },
   "devDependencies": {
     "@deepseek-ai/dsh-tools": "0.2.1-rc.5",
-    "@taskboard/io": "workspace:*"
+    "@taskboard/store": "workspace:*"
   },
   "engines": {
     "node": ">=22.13.0"

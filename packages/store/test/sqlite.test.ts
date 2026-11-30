@@ -1,5 +1,5 @@
 /**
- * `@taskboard/io` 的 SQLite 实现测试。
+ * `@taskboard/store` 的 SQLite 实现测试（原本属于 `@taskboard/io`，2026-11-30 随实现并入本包）。
  *
  * ## 为什么这些用例从 core 搬过来了
  *

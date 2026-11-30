@@ -256,7 +256,7 @@ describe('持久化（落 kv）', () => {
 		 *   读回」。内存 store 每次 new 一个就是空库，那样测的就不是持久化，而是
 		 *   「新库」（当然读不到）。
 		 *
-		 *   SQLite 的**真落盘**（关库再开仍在）由 `@taskboard/io` 自己的测试负责
+		 *   SQLite 的**真落盘**（关库再开仍在）由 `@taskboard/store` 自己的测试负责
 		 *   —— 那是实现的事，不是端口语义的事。
 		 */
 		const shared = createMemoryStore();

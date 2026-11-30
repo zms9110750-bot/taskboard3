@@ -34,7 +34,7 @@
  */
 
 import assert from 'node:assert/strict';
-import { createSqliteStore } from '@taskboard/io';
+import { createSqliteStore } from '@taskboard/store';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

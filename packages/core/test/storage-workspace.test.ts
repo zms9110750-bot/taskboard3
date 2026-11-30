@@ -4,12 +4,13 @@
  * ## 为什么这里没有「存储实现」的测试了
  *
  * 原来本文件还覆盖 `CardStore` 的四个操作 + SQLite 载体。用户 `2026-11-23`
- * 把持久化实现拆到 `@taskboard/io`：
+ * 把持久化实现拆到独立包（当时叫 `@taskboard/io`；它已在 `2026-11-30` 并入
+ * `@taskboard/store`，issue #6 第 2 项）：
  *
  * > 「1.内存内容同步到磁盘的持久化这一边要做接口。
  * >   然后另一边由 io 包实现接口并用 sqlite 实现。」
  *
- * ⇒ 那些用例跟着实现搬到了 `packages/io/test/sqlite.test.ts`。
+ * ⇒ 那些用例跟着实现搬到了 `packages/store/test/sqlite.test.ts`。
  *   本文件只用**内存 store**（`memory-store.ts`）—— 测的是工作空间语义，
  *   不需要真磁盘，也就没有 `mkdtemp` / `rmSync` / 清理失败重试。
  */

@@ -39,7 +39,7 @@
   },
   "devDependencies": {
     "@taskboard/core": "workspace:*",
-    "@taskboard/io": "workspace:*",
+    "@taskboard/store": "workspace:*",
     "@taskboard/tools": "workspace:*",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

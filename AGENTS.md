@@ -426,8 +426,7 @@ Test-Path node_modules/@deepseek-ai/cordis/lib/types/index.d.ts
    ├─ protocol/            九状态 / 六关系 / 错误码 / 转移判定
    ├─ core/                卡 / 模板 / 搜索 / 状态转移 / 存储端口 / 工具档位策略 / bus(临时)
    ├─ tools/               AI 工具定义层（MCP / DSH 通用，只调 core）
-   ├─ io/                  SQLite 封装（kv + 卡）
-   ├─ store/               存储的默认实现（Cordis 插件行，可替换）
+   ├─ store/               存储：SQLite 实现（sqlite.ts）+ 默认实现插件行（index.ts），一个包两簇
    ├─ dsh-core/            Host 侧公共设施
    ├─ dsh-tools/           AI 工具的 DSH 适配（`ctx.tools.register`）
    ├─ dsh-agent-guard/     DSH 专属：agent 工具档位守卫 + `GET /api/tools`
@@ -446,8 +445,8 @@ Test-Path node_modules/@deepseek-ai/cordis/lib/types/index.d.ts
 | `contracts` | 跨包契约：`SERVICES`（7 个 DI 服务名）+ wire DTO；零运行时依赖、零 `@taskboard` 依赖 | ❌ |
 | `core` | 领域逻辑 + `CardStore` 端口 + `ToolPolicyStore`（工具档位策略） | ❌ |
 | `tools` | AI 工具定义层（v2：9 条用户定义 + 原始卡，纯 JSON Schema，MCP / DSH 通用） | ❌ |
-| `io` | SQLite 封装（卡 + kv） | ✅ 可换 |
-| `store` | `provide('taskboard3Store', …)` 的薄插件 | ✅ **插件行** |
+| `io` ~~已并入 `store`~~ | 2026-11-30 起不再有独立包（issue #6 第 2 项、讨论 #8 §5）；库文件在 `store/src/sqlite.ts` | — |
+| `store` | `provide('taskboard3Store', …)` 的薄插件 + SQLite 实现（`sqlite.ts`，原 `@taskboard/io`） | ✅ **插件行** |
 | `dsh-core` | Host 侧公共设施（HTTP 应答、错误映射等） | ❌ |
 | `dsh-tools` | `@taskboard/tools` 的 DSH 适配（`ctx.tools.register`） | ❌ |
 | `dsh-agent-guard` | **DSH 专属**：agent 工具档位守卫 + `GET /api/tools`（MCP 不提供这一层） | ❌ |
@@ -460,9 +459,9 @@ Test-Path node_modules/@deepseek-ai/cordis/lib/types/index.d.ts
 ### 构建与测试
 
 ```powershell
-# 构建（按依赖顺序；共 13 个包）
+# 构建（按依赖顺序；共 12 个包）
 node node_modules/typescript/bin/tsc -b `
-  packages/contracts packages/protocol packages/core packages/tools packages/io packages/store `
+  packages/contracts packages/protocol packages/core packages/tools packages/store `
   packages/dsh-core packages/dsh-tools packages/dsh-agent-guard packages/dsh-agent-loop `
   packages/dsh packages/dsh-client packages/dsh-permissions
 

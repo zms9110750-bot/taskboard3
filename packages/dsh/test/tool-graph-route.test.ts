@@ -20,7 +20,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 
 import { createTaskboard, type Taskboard } from '@taskboard/core';
-import { createSqliteStore } from '@taskboard/io';
+import { createSqliteStore } from '@taskboard/store';
 
 import { createHandler, ROUTE_PREFIX, type RouteDeps } from '../src/http.ts';
 import type { OutgoingLike, ReadableIncoming } from '../src/types.ts';
