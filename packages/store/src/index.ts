@@ -159,13 +159,13 @@ export function apply(ctx: ApplyContext, config: Config): void {
 
 /*
  * ──────────────────────────────────────────────────────────────────────────
- * 原 `@taskboard/io` 的持久化实现（2026-11-30 并入本包，issue #6 第 2 项）
+ * 原独立包 `io` 的持久化实现（2026-11-30 并入本包，issue #6 第 2 项）
  * ──────────────────────────────────────────────────────────────────────────
  *
  * 讨论 #8 第 5 节：`io`（D 持久化）与 `store`（E 装配）**行为上是两簇**，
  * 但「只有一个实现、只有一个消费者」⇒ 裁定**接受合并**（打包便利，
  * 概念上不要当成同一能力）。迁移方式：源文件逐字搬过来，本包入口
- * 再导出 `createSqliteStore`（旧 `@taskboard/io` 的消费方改包名即可）。
+ * 再导出 `createSqliteStore`（旧 `io` 包的消费方改包名即可）。
  *
  * ```
  * core/src/ports.ts     CardStore 接口（纯声明，零 node: import）
@@ -182,7 +182,7 @@ export function apply(ctx: ApplyContext, config: Config): void {
  */
 
 /*
- * TODO(审查) 汇总 —— 原 `@taskboard/io` 的包配置 / 产物 / 架构问题，并入后仍成立。
+ * TODO(审查) 汇总 —— 原 `io` 包的包配置 / 产物 / 架构问题，并入后仍成立。
  * 源码内问题见 sqlite.ts 对应位置的内联 TODO；2026-11-25 pkg-io 只读审查。
  *
  * ~~TODO(审查): 产物 lib/types/index.d.ts 里的 './sqlite.ts' 是否为陈旧产物~~
@@ -199,10 +199,10 @@ export function apply(ctx: ApplyContext, config: Config): void {
  */
 
 /**
- * SQLite 实现的入口（原 `@taskboard/io` 的包出口）。
+ * SQLite 实现的入口（原 `io` 包的出口）。
  *
- * 保留这个再导出，是为了让原来 `import { createSqliteStore } from '@taskboard/io'`
- * 的消费方（`dsh` / `dsh-core` / `dsh-tools` / `dsh-agent-guard` / `dsh-client` 的测试夹具）
+ * 保留这个再导出，是为了让原来从独立包 `io` 导入 `createSqliteStore` 的消费方
+ * （`dsh` / `dsh-core` / `dsh-tools` / `dsh-agent-guard` / `dsh-client` 的测试夹具）
  * 只改包名、不改导入名 —— 接口面与迁移前一致。
  */
 export { createSqliteStore } from './sqlite.ts';
