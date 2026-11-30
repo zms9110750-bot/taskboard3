@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1180" viewBox="0 0 1240 1180" font-family="Segoe UI, Microsoft YaHei, sans-serif">
+  <rect x="1" y="1" width="1238" height="1178" rx="18" fill="#ffffff" stroke="#d0d7de"/>
+
+  <text x="40" y="46" font-size="21" font-weight="700" fill="#1f2328">#46 组件拆分 v3 · 按你追加的两条判据</text>
+
+  <!-- 判据 -->
+  <rect x="40" y="62" width="1160" height="86" rx="10" fill="#f0f6ff" stroke="#1f6feb"/>
+  <text x="56" y="86" font-size="13" font-weight="700" fill="#0a3069">判据（用户 2026-11-30）</text>
+  <text x="56" y="108" font-size="12" fill="#1f2328">① 有<tspan font-weight="700">多种基于参数的表现形式</tspan> ⇒ 组件（例：状态按钮 9 色 × 可点/只读）</text>
+  <text x="56" y="130" font-size="12" fill="#1f2328">② <tspan font-weight="700">作为整体</tspan>：UI 对它的打开 / 切换是<tspan font-weight="700">原子性</tspan>的 ⇒ 它本身是一个整体 ⇒ 一个组件（例：卡详情，要么开着要么整体关闭）</text>
+
+  <!-- ══ A: ask ══ -->
+  <rect x="40" y="164" width="1160" height="300" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="56" y="192" font-size="15" font-weight="700" fill="#1f2328">A · ask 内容（现状 751 行 1 个文件）</text>
+  <text x="330" y="192" font-size="12" fill="#57606a">拆成 4 个：问题组 / 选项行 / 自填行（已有）/ 章节壳（已有）</text>
+
+  <!-- 图示 -->
+  <rect x="56" y="208" width="520" height="238" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <!-- question group box -->
+  <rect x="76" y="222" width="480" height="150" rx="8" fill="#ffffff" stroke="#8250df"/>
+  <text x="86" y="240" font-size="11" font-weight="700" fill="#8250df">AskQuestionGroup（问题组）</text>
+  <text x="380" y="240" font-size="10" fill="#8250df">标题 + 说明 + 选项集 + 自填</text>
+  <!-- option rows -->
+  <rect x="90" y="250" width="290" height="26" rx="6" fill="#f0fff4" stroke="#1a7f37"/>
+  <circle cx="106" cy="263" r="6" fill="#1a7f37"/><text x="122" y="267" font-size="10.5" fill="#1f2328">选项已选 · 单选圆点</text>
+  <rect x="90" y="282" width="290" height="26" rx="6" fill="#ffffff" stroke="#d0d7de"/>
+  <circle cx="106" cy="295" r="6" fill="none" stroke="#8b949e"/><text x="122" y="299" font-size="10.5" fill="#1f2328">选项未选</text>
+  <rect x="90" y="314" width="290" height="26" rx="6" fill="#fff8f0" stroke="#bf8700" stroke-dasharray="4 3"/>
+  <text x="106" y="331" font-size="10.5" fill="#7d4e00">自填项（AskCustomRow，已有）</text>
+  <rect x="90" y="346" width="290" height="20" rx="6" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="106" y="360" font-size="10.5" fill="#57606a">未选择（默认项）</text>
+  <text x="396" y="266" font-size="10" fill="#8250df">↖ AskOptionRow</text>
+  <text x="396" y="300" font-size="10" fill="#8250df">一个选项 = 一个组件</text>
+  <text x="396" y="340" font-size="10" fill="#57606a">形态：选中/未选 ×</text>
+  <text x="396" y="356" font-size="10" fill="#57606a">单选/多选 × 只读</text>
+  <text x="76" y="400" font-size="10" fill="#57606a">group 负责「多问题并列」；option 只管自己那一行</text>
+
+  <!-- table -->
+  <text x="596" y="222" font-size="12" font-weight="700" fill="#1f2328">参数 → 形态</text>
+  <text x="596" y="246" font-size="11" font-weight="700" fill="#8250df">AskQuestionGroup</text>
+  <text x="596" y="264" font-size="10.5" fill="#1f2328">问题数 1 / 多 · 单选 / 多选</text>
+  <text x="596" y="282" font-size="10.5" fill="#1f2328">只读（冻结期）· 空态</text>
+  <text x="596" y="306" font-size="11" font-weight="700" fill="#1a7f37">AskOptionRow</text>
+  <text x="596" y="324" font-size="10.5" fill="#1f2328">选中 / 未选 · 自填 / 固定</text>
+  <text x="596" y="342" font-size="10.5" fill="#1f2328">单选圆点 / 多选方块 · 只读</text>
+  <text x="596" y="366" font-size="11" font-weight="700" fill="#bf8700">AskCustomRow</text>
+  <text x="596" y="384" font-size="10.5" fill="#1f2328">已有（草稿叠加机制）</text>
+  <text x="596" y="410" font-size="10.5" fill="#57606a">状态归属：整份 ask 的答案仍是</text>
+  <text x="596" y="426" font-size="10.5" fill="#57606a">一个 payload，三个组件都不改它</text>
+
+  <!-- ══ B: TechTree ══ -->
+  <rect x="40" y="484" width="1160" height="330" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="56" y="512" font-size="15" font-weight="700" fill="#1f2328">B · 科技树（现状 1409 行 1 个文件 / 10 个内部组件）</text>
+  <text x="470" y="512" font-size="12" fill="#57606a">先把「列」拆出来 —— 含因数量大而<b>向右分列</b>的那种列</text>
+
+  <!-- columns diagram -->
+  <rect x="56" y="528" width="520" height="268" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <!-- column 1 -->
+  <rect x="72" y="544" width="120" height="200" rx="8" fill="#ffffff" stroke="#1f6feb"/>
+  <text x="80" y="560" font-size="10" font-weight="700" fill="#1f6feb">列 1（第 1 段）</text>
+  <rect x="82" y="568" width="100" height="22" rx="5" fill="#f6f8fa" stroke="#d0d7de"/><text x="90" y="583" font-size="9.5">卡 A</text>
+  <rect x="82" y="596" width="100" height="22" rx="5" fill="#f6f8fa" stroke="#d0d7de"/><text x="90" y="611" font-size="9.5">卡 B</text>
+  <rect x="82" y="624" width="100" height="34" rx="5" fill="#f0fff4" stroke="#1a7f37"/><text x="90" y="640" font-size="9.5">组（胶囊+</text><text x="90" y="652" font-size="9.5">成员）</text>
+  <rect x="82" y="666" width="100" height="22" rx="5" fill="#f6f8fa" stroke="#d0d7de"/><text x="90" y="681" font-size="9.5">卡 C</text>
+  <!-- column 2 -->
+  <rect x="204" y="544" width="120" height="200" rx="8" fill="#ffffff" stroke="#1f6feb"/>
+  <text x="212" y="560" font-size="10" font-weight="700" fill="#1f6feb">列 2</text>
+  <rect x="214" y="568" width="100" height="22" rx="5" fill="#f6f8fa" stroke="#d0d7de"/><text x="222" y="583" font-size="9.5">卡 D</text>
+  <rect x="214" y="596" width="100" height="22" rx="5" fill="#f6f8fa" stroke="#d0d7de"/><text x="222" y="611" font-size="9.5">卡 E</text>
+  <!-- column 3 = overflow -->
+  <rect x="336" y="544" width="120" height="200" rx="8" fill="#fff8f0" stroke="#bf8700"/>
+  <text x="344" y="560" font-size="10" font-weight="700" fill="#7d4e00">列 3（右分列）</text>
+  <text x="344" y="576" font-size="9" fill="#7d4e00">数量大才产生</text>
+  <rect x="346" y="586" width="100" height="22" rx="5" fill="#ffffff" stroke="#d0d7de"/><text x="354" y="601" font-size="9.5">卡 F</text>
+  <rect x="346" y="614" width="100" height="22" rx="5" fill="#ffffff" stroke="#d0d7de"/><text x="354" y="629" font-size="9.5">卡 G</text>
+  <text x="72" y="764" font-size="10" fill="#57606a">「列」= 同一槽位段；右分列也是列（同一组件，不同列号）</text>
+  <text x="72" y="782" font-size="10" fill="#bf8700">以后若因折叠不再分列 ⇒ 这个组件仍然成立，只是不会再出现第 3 列</text>
+
+  <!-- table B -->
+  <text x="596" y="544" font-size="12" font-weight="700" fill="#1f2328">拆成</text>
+  <text x="596" y="568" font-size="11" font-weight="700" fill="#1f6feb">TreeColumn</text>
+  <text x="596" y="586" font-size="10.5" fill="#1f2328">一列：槽位 + 列内卡片 + 组块</text>
+  <text x="596" y="604" font-size="10.5" fill="#57606a">参数：列号 / 是否右分列 / 可见区</text>
+  <text x="596" y="628" font-size="11" font-weight="700" fill="#1a7f37">TreeGroupBlock</text>
+  <text x="596" y="646" font-size="10.5" fill="#1f2328">组 = 胶囊 + 矩形 + 成员</text>
+  <text x="596" y="664" font-size="10.5" fill="#57606a">参数：展开 / 折叠 / 成员数</text>
+  <text x="596" y="688" font-size="11" font-weight="700" fill="#8250df">TreeCard</text>
+  <text x="596" y="706" font-size="10.5" fill="#1f2328">一张卡：状态色 / 未读 / 选中</text>
+  <text x="596" y="730" font-size="11" font-weight="700" fill="#57606a">TreeEdgeLayer</text>
+  <text x="596" y="748" font-size="10.5" fill="#1f2328">连线层（纯绘制，无状态）</text>
+  <text x="596" y="772" font-size="10.5" fill="#57606a">TreeViewport = 滚动 + 命中，留在最外层</text>
+
+  <!-- ══ C: CardDetail ══ -->
+  <rect x="40" y="834" width="1160" height="230" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="56" y="862" font-size="15" font-weight="700" fill="#1f2328">C · 卡详情（CardDetail 260 行 + Drawer 464 行）</text>
+  <text x="470" y="862" font-size="12" fill="#57606a">按判据 ②：开 / 关 / 切换是<b>原子</b>的 ⇒ 本身就是一个整体、一个组件</text>
+
+  <rect x="56" y="878" width="520" height="168" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <rect x="72" y="892" width="490" height="140" rx="8" fill="#ffffff" stroke="#8250df" stroke-width="2"/>
+  <text x="84" y="912" font-size="11" font-weight="700" fill="#8250df">CardDetail（整体一个组件）</text>
+  <rect x="84" y="922" width="150" height="20" rx="4" fill="#f6f8fa" stroke="#d0d7de"/><text x="92" y="936" font-size="9.5">DetailHead（状态+label）</text>
+  <rect x="244" y="922" width="140" height="20" rx="4" fill="#f6f8fa" stroke="#d0d7de"/><text x="252" y="936" font-size="9.5">SectionShell × N</text>
+  <rect x="394" y="922" width="152" height="20" rx="4" fill="#f6f8fa" stroke="#d0d7de"/><text x="402" y="936" font-size="9.5">RelationPanel</text>
+  <rect x="84" y="950" width="150" height="20" rx="4" fill="#f6f8fa" stroke="#d0d7de"/><text x="92" y="964" font-size="9.5">HistoryList</text>
+  <rect x="244" y="950" width="140" height="20" rx="4" fill="#f6f8fa" stroke="#d0d7de"/><text x="252" y="964" font-size="9.5">派生按钮行</text>
+  <rect x="394" y="950" width="152" height="20" rx="4" fill="#f0fff4" stroke="#1a7f37"/><text x="402" y="964" font-size="9.5">未读/动画（内部）</text>
+  <text x="84" y="992" font-size="10" fill="#57606a">开合与切换由它自己负责；里面的块都只被它引用，不单独控制开合</text>
+  <text x="84" y="1010" font-size="10" fill="#57606a">抽屉定位（Drawer）留在外面 —— 那是「放在哪」，不是「是什么」</text>
+
+  <text x="596" y="892" font-size="12" font-weight="700" fill="#1f2328">为什么它符合判据 ②</text>
+  <text x="596" y="916" font-size="10.5" fill="#1f2328">· 打开 / 关闭是一个状态，不是每块各自的状态</text>
+  <text x="596" y="936" font-size="10.5" fill="#1f2328">· 切换卡 = 整体替换，不是逐块 patch</text>
+  <text x="596" y="956" font-size="10.5" fill="#1f2328">· 读屏 / 焦点 / 滚动位置都以它为边界</text>
+  <text x="596" y="984" font-size="12" font-weight="700" fill="#1f2328">拆完引用关系</text>
+  <text x="596" y="1006" font-size="10.5" fill="#57606a">CardDetail → SectionShell / RelationPanel /</text>
+  <text x="596" y="1022" font-size="10.5" fill="#57606a">HistoryList / DetailHead / DeriveMenu</text>
+  <text x="596" y="1044" font-size="10.5" fill="#57606a">Drawer → 只负责定位与尺寸</text>
+
+  <!-- 顺序 -->
+  <rect x="40" y="1082" width="1160" height="76" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="56" y="1104" font-size="12" font-weight="700" fill="#1f2328">施工顺序（每一项：一分支 → SQL/结构校验 → preview 断言不变 → CI 绿 → 你确认 → 合 main）</text>
+  <text x="56" y="1126" font-size="11.5" fill="#1f2328">① AskOptionRow + AskQuestionGroup（最小、最纯）  →  ② TreeColumn（大，但边界清楚）  →  ③ CardDetail（含 Drawer 边界重划，风险最高放最后）</text>
+  <text x="56" y="1146" font-size="10.5" fill="#8250df">每项都要有一条新断言证明「谁持有状态」没变；行为等价以现有 preview 断言数为准（103 / 59 / 42 / 22 / 10 / 10）</text>
+</svg>
+
