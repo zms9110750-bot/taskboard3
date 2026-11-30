@@ -111,7 +111,7 @@ describe('transitionAdvice', () => {
 
 		const condition = claim.conditions[0];
 		assert.notEqual(condition, undefined);
-		assert.equal(condition?.code, 'DEPENDENCY_NOT_ENDED');
+		assert.equal(condition?.code, 'DEPENDENCY_NOT_SUCCEEDED');
 		assert.equal(condition?.retryable, true);
 		assert.deepEqual(
 			condition?.blockers?.map((one) => one.id),

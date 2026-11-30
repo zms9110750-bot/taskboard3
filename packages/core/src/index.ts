@@ -24,11 +24,19 @@
  */
 
 import type { Failure } from '@taskboard/protocol';
-import { DRAFT, ErrorCode, failure, labelOf, type Actor, type TaskState } from '@taskboard/protocol';
+import { DRAFT, ErrorCode, TaskState, failure, labelOf, type Actor } from '@taskboard/protocol';
 import { z } from 'zod';
 
-import type { Card, CardSection, CardUnread, WorkspaceId } from './card.ts';
+import type { Card, CardId, CardSection, CardUnread, WorkspaceId } from './card.ts';
 import { findCard, isEndedCard, withHistory, withoutDeleted } from './card.ts';
+import {
+	BLOCKER_TEMPLATE_REF,
+	dependencyBlockerContent,
+	dependencyBlockerTitle,
+	existingDependencyBlockersOf,
+	isUnsuccessfulDependency,
+	unsuccessfulDependenciesOf,
+} from './blocker.ts';
 /* ⚠ 原型期脚手架，整个文件可删 —— 见 `bus.ts` 顶部的拆解步骤。 */
 import type { Bus } from './bus.ts';
 import { contentOfCard, parseContentPointer, replaceInContent } from './content-path.ts';
@@ -592,6 +600,23 @@ export interface Taskboard {
 	setAiStateChangeAllowed(allowed: boolean): Promise<void>;
 
 	/* ── 写 ── */
+	/**
+	 * 建卡。
+	 *
+	 * ## 取代（issue #86，用户 `2026-11-30`）
+	 *
+	 * > 取代不能撤销。如果不是终结态，则变为取消姿态。可以链取代。
+	 * > 因为本质上就是创建一个新卡，并描述了一个关系。并且取代可以同时取代多目标。
+	 *
+	 * `relations.links` 里每一条 `supersedes`：
+	 * · 新卡历史补一条 `action: 'supersede'`（`detail.superseded` = 旧卡编号）；
+	 * · 旧卡**非终结态** ⇒ 置「取消」，历史 `actor: 'system'` +
+	 *   `detail.reason: 'superseded'`（联 `supersededBy`）；
+	 * · 旧卡**已是终结态** ⇒ 状态不变（不重复写）；
+	 * · 多目标 / 链式都天然支持（关系是数组，每次建卡各自级联）。
+	 *
+	 * ⚠ **没有撤销入口**：本接口不提供「解除取代」，`update` 也碰不到 `relations`。
+	 */
 	create(input: CreateInput): Promise<CreateResult>;
 	/**
 	 * 按 **JSON Pointer 路径**替换卡的内容（tool contract v2）。
@@ -696,6 +721,7 @@ export interface Taskboard {
 	 * | 只对工作卡 | 目标 / 设计 / 记录在纯聊天里就能做，不需要执行权限 ⇒ 领取被拒 |
 	 * | 可多人持有 | 同一张卡能被多个 holder 同时持有（`Card.holders` 是列表） |
 	 * | 一次一张 | 每个 holder 名下只能有**一张**处理中的**工作**卡 |
+	 * | **依赖必须成功** | 用户 `2026-11-30`：「必须成功」⇒ 失败 / 取消 / 拒绝都拦；系统给下游建「阻碍」（issue #85） |
 	 *
 	 * ⚠ 「AB 都持有 X ⇒ AB 都不能领 Y」—— X 是工作卡，各自占了自己那份配额。这是用户明确要的。
 	 * ⚠ 重复 claim 同一张卡**幂等**：不重复追加、不报错。
@@ -1121,6 +1147,188 @@ export function createTaskboard(options: TaskboardOptions): Taskboard {
 		return changed;
 	};
 
+	/* ────────────────────── 依赖不成功 ⇒ 自动建阻碍（issue #85） ────────────────────── */
+
+	/**
+	 * 给下游卡建**一张**依赖阻碍（不判幂等 —— 调用方先用
+	 * `existingDependencyBlockersOf` 查过）。
+	 *
+	 * ## 为什么用 `buildCard` + `adoptCard`，而不是调本对象的 `create`
+	 *
+	 * · `create` 会再触发一遍「建卡后的副作用」（取代级联等），而阻碍本身不该
+	 *   引发那些；
+	 * · `adoptCard` 是**唯一**把草稿推到采纳目标状态的实现（`record` ⇒ 需要授权，
+	 *   见 issue #12）—— 这里不另写一份 `kind → 状态`；
+	 * · 副作用仍然全走 `persist` 这一个收口（广播 / 落库）。
+	 *
+	 * ## 建不出来时**跳过，不抛**
+	 *
+	 * 模板被卸载 / 类别没注册 / 校验端口不认 —— 这些是装配问题。自动建阻碍是
+	 * 状态转移的**附带动作**，不能因为它失败把依赖转移 / 领取这些主操作弄成失败。
+	 * 代价是问题只留在闸门文案里（`DEPENDENCY_NOT_SUCCEEDED` 的 message 已说明）。
+	 *
+	 * @returns 建出来的阻碍卡；建不出来返回 `null`
+	 */
+	const createDependencyBlocker = async (
+		workspaceId: WorkspaceId,
+		downstream: Card,
+		dependency: Card,
+	): Promise<Card | null> => {
+		const cards = load(workspaceId);
+
+		const built = buildCard(
+			{
+				workspaceId,
+				templateRef: BLOCKER_TEMPLATE_REF,
+				title: dependencyBlockerTitle(dependency),
+				content: dependencyBlockerContent(downstream, dependency),
+				/* 子卡：挂在**等着它的下游卡**下面（`parent`，不是关系边）。 */
+				relations: { parent: downstream.id },
+				origin: 'blocker',
+				blockerOf: { downstreamId: downstream.id, dependencyId: dependency.id },
+				actor: 'system',
+			},
+			{
+				templates,
+				kinds,
+				validation,
+				usedIds: cards.map((card) => card.id),
+				cards,
+				now: now(),
+			},
+		);
+		if (!built.ok) return null;
+
+		/* 按 #12：「阻碍也是」建出来停在「需要授权」⇒ 草稿 → 采纳。 */
+		const adopted = adoptCard(built.card, 'system', now());
+		if (!adopted.ok) return null;
+
+		await persist(workspaceId, adopted.card);
+		return adopted.card;
+	};
+
+	/**
+	 * 把这些下游卡的「依赖不成功」阻碍补齐 —— **幂等**（同一对下游卡 + 依赖卡只建一次）。
+	 *
+	 * ## 什么时候调（三条）
+	 *
+	 * | 时机 | 为什么 |
+	 * |---|---|
+	 * | `transition` 进失败 / 取消 / 拒绝 | 依赖**刚刚**不成功 ⇒ 立刻把问题摆出来 |
+	 * | `adopt` 下游卡 | 下游刚变成「提交」（等着被领）⇒ 依赖可能早就失败了 |
+	 * | `claim` 被依赖闸拒绝 | 兜底：库里已有「依赖不成功 + 下游存在」但还没建过 |
+	 *
+	 * 三条都过同一份幂等判定，重复触发不会叠加。
+	 *
+	 * ## 只给「需要领取」的卡建
+	 *
+	 * 依赖闸只作用于领取（`judgeClaim`）；目标 / 设计 / 记录的依赖不挡任何动作。
+	 * ⇒ 给它们建阻碍只是噪音。草稿 / 终结态的下游也不在等待，同样跳过。
+	 * （待定：用户若要求「所有依赖不成功都摆出来」，把这里的 `claimable` 过滤去掉即可。）
+	 *
+	 * ## ⚠ 建完**不重算父卡**
+	 *
+	 * 阻碍是 `record` 且停在「需要授权」；若调 `recomputeUpward`，按 `#12` 的
+	 * 「子任务有需要授权 ⇒ 父卡转需要授权」，下游卡会被推离「提交」——
+	 * 那会让 `judgeClaim` 先报 `NOT_SUBMITTED`，反而看不出真正原因是依赖没成功。
+	 * 用户要的是「摆出来给看」，不是「把下游搬走」。⇒ 下游状态**一动不动**。
+	 */
+	const ensureDependencyBlockers = async (
+		workspaceId: WorkspaceId,
+		downstreamIds: readonly CardId[],
+	): Promise<readonly Card[]> => {
+		const created: Card[] = [];
+		if (templates.get(BLOCKER_TEMPLATE_REF) === undefined) return created;
+
+		const claimable = needsClaimKinds();
+
+		for (const downstreamId of downstreamIds) {
+			/* 每次重新 load：上一轮刚建的阻碍要能在这一轮的「已有」里被看见。 */
+			const cards = load(workspaceId);
+			const downstream = findCard(cards, downstreamId);
+			if (downstream === undefined || downstream.deleted) continue;
+			if (!claimable.has(downstream.template.kind)) continue;
+			if (downstream.status === DRAFT || isEndedCard(downstream)) continue;
+
+			const pending = unsuccessfulDependenciesOf(downstream, cards);
+			if (pending.length === 0) continue;
+
+			const existing = existingDependencyBlockersOf(cards, downstream.id);
+			for (const dependency of pending) {
+				if (existing.has(dependency.id)) continue;
+				const blocker = await createDependencyBlocker(workspaceId, downstream, dependency);
+				if (blocker !== null) created.push(blocker);
+			}
+		}
+
+		return created;
+	};
+
+	/* ────────────────────── 取代级联（issue #86） ────────────────────── */
+
+	/**
+	 * 把被取代的卡里**非终结态**的那些置「取消」（幂等：已终结的不再写）。
+	 *
+	 * 用户 `2026-11-30`：
+	 * > 取代不能撤销。如果不是终结态，则变为取消姿态。可以链取代。
+	 * > 因为本质上就是创建一个新卡，并描述了一个关系。并且取代可以同时取代多目标。
+	 *
+	 * ## 三条实现约束
+	 *
+	 * ① **作者是 `system`**：状态变化是取代的**级联**，不是人 / AI 直接改的
+	 *    （与 `recompute` 同一口径，用户 `2026-11-23`「改卡状态的角色还有一个系统」）。
+	 * ② **历史 detail 记 `reason: 'superseded'` + `supersededBy`** —— 这是
+	 *    「历史里能看出是取代导致的」的落地（`action` 仍是 `transition`，
+	 *    UI 的 history 面板照常渲染成一句状态变化，不会因为多一个 action 而空白）。
+	 * ③ **清空 `holders`**：卡已终结，持有者不能继续占「一次一张」配额
+	 *    （与 `transitionCard` 进终结态时同一条理由）。
+	 *
+	 * ## 为什么在 `create` 里调（先建新卡，再置旧卡）
+	 *
+	 * 「本质上是创建一个新卡，并描述了一个关系」⇒ 新卡 + 边是**主操作**，
+	 * 旧卡的状态是**从属结果**。先落新卡：万一中途失败，关系边仍然在，
+	 * 被取代的旧卡最多是「还没被置取消」—— 比「旧卡没了、新卡没建成」好收拾。
+	 *
+	 * ⚠ 级联**不做撤销入口**（用户：「取代不能撤销」）—— 这里也不提供反函数。
+	 */
+	const cancelSuperseded = async (
+		workspaceId: WorkspaceId,
+		newCardId: CardId,
+		targetIds: readonly CardId[],
+	): Promise<readonly Card[]> => {
+		const changed: Card[] = [];
+
+		for (const targetId of targetIds) {
+			const cards = load(workspaceId);
+			const target = findCard(cards, targetId);
+			if (target === undefined || target.deleted) continue;
+			/* 「如果不是终结态」⇒ 终结态保持不变（成功 / 失败 / 取消 / 拒绝都不动）。 */
+			if (isEndedCard(target)) continue;
+
+			const at = now();
+			const cancelled = withHistory(
+				{ ...target, status: TaskState.CANCELED, holders: [] },
+				{
+					at,
+					action: 'transition',
+					actor: 'system',
+					detail: {
+						from: target.status,
+						to: TaskState.CANCELED,
+						reason: 'superseded',
+						supersededBy: newCardId,
+					},
+				},
+			);
+			await persist(workspaceId, cancelled);
+			changed.push(cancelled);
+			/* 状态变了 ⇒ 父卡要跟着重算（与 `transition` 同一条规则）。 */
+			await recomputeUpward(workspaceId, cancelled.id);
+		}
+
+		return changed;
+	};
+
 	return {
 		/* ── 工作空间 ── */
 		listWorkspaces(includeArchived = false) {
@@ -1507,10 +1715,37 @@ export function createTaskboard(options: TaskboardOptions): Taskboard {
 			});
 			if (!built.ok) return built;
 
-			await persist(input.workspaceId, built.card);
+			/*
+			 * 取代（issue #86）：先落新卡 + 关系边，再把被取代的**非终态**卡置「取消」。
+			 * 新卡的历史里补一条 `supersede` —— UI 的 history 面板已经认这个 action
+			 * （`dsh-client/src/pure/card-detail.ts` 的 `case 'supersede'`）。
+			 * 这一步是**不可撤销**的：没有「解除取代」的入口（也没有反函数）。
+			 */
+			const supersededIds = built.card.relations.links
+				.filter((link) => link.label === 'supersedes')
+				.map((link) => link.to);
+
+			let card = built.card;
+			if (supersededIds.length > 0) {
+				const at = now();
+				for (const targetId of supersededIds) {
+					card = withHistory(card, {
+						at,
+						action: 'supersede',
+						actor: input.actor,
+						detail: { superseded: targetId },
+					});
+				}
+			}
+
+			await persist(input.workspaceId, card);
+			if (supersededIds.length > 0) {
+				await cancelSuperseded(input.workspaceId, card.id, supersededIds);
+			}
+
 			return {
 				ok: true,
-				card: built.card,
+				card,
 				...(built.warnings === undefined ? {} : { warnings: built.warnings }),
 			};
 		},
@@ -1677,6 +1912,11 @@ export function createTaskboard(options: TaskboardOptions): Taskboard {
 
 			await persist(workspaceId, result.card);
 			const recomputed = await recomputeUpward(workspaceId, result.card.id);
+			/*
+			 * 刚变成「提交」的下游卡：依赖可能**早就**不成功了（依赖失败在前、
+			 * 下游采纳在后）⇒ 这里补建阻碍，别等到第一次领取才看见问题。
+			 */
+			await ensureDependencyBlockers(workspaceId, [result.card.id]);
 			return { ok: true, card: result.card, recomputed };
 		},
 
@@ -1718,6 +1958,14 @@ export function createTaskboard(options: TaskboardOptions): Taskboard {
 				claimableKinds: needsClaimKinds(),
 			});
 			if (!admission.ok) {
+				/*
+				 * 依赖没成功 ⇒ 把「阻碍」摆出来（幂等）。这是兜底路径：正常情况
+				 * 依赖转失败的那一刻已经建过了，但库里可能早就是「依赖不成功 +
+				 * 下游等着」的状态（旧数据 / 依赖先失败、下游后建）。
+				 */
+				if (admission.reason === 'DEPENDENCY_NOT_SUCCEEDED') {
+					await ensureDependencyBlockers(workspaceId, [existing.id]);
+				}
 				return failure(ErrorCode.CLAIM_REJECTED, admission.message, {
 					detail: {
 						reason: admission.reason,
@@ -1804,6 +2052,24 @@ export function createTaskboard(options: TaskboardOptions): Taskboard {
 
 			await persist(workspaceId, result.card);
 			const recomputed = await recomputeUpward(workspaceId, result.card.id);
+
+			/*
+			 * 依赖**刚刚**变成「不成功」（失败 / 取消 / 拒绝）⇒ 给每一个依赖它的
+			 * 下游卡建阻碍（issue #85）。依赖变成功则不建 —— 那正是放行条件。
+			 */
+			if (isUnsuccessfulDependency(result.card)) {
+				const dependents = load(workspaceId)
+					.filter((one) =>
+						one.relations.links.some(
+							(link) => link.label === 'dependsOn' && link.to === result.card.id,
+						),
+					)
+					.map((one) => one.id);
+				if (dependents.length > 0) {
+					await ensureDependencyBlockers(workspaceId, dependents);
+				}
+			}
+
 			return { ok: true, card: result.card, recomputed };
 		},
 

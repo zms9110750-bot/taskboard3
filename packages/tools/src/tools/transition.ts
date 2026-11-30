@@ -268,7 +268,7 @@ function actionLevelFailure(verdict: CardActionDenied, action: 'adopt' | 'claim'
 
 /** 转移失败的下一步：只覆盖转移口径不同的几条，其余走 `failure.ts` 的共用表。 */
 const TRANSITION_NEXT_STEPS = {
-	CLAIM_REJECTED: '不传 to 调一次看条件目标；按 blockers 先完成依赖，或先释放手上另一张处理中工作卡。',
+	CLAIM_REJECTED: '不传 to 调一次看条件目标；依赖必须全部「成功」才能领取（失败 / 取消 / 拒绝都算不成功，系统已给下游建了「阻碍」），或先释放手上另一张处理中工作卡。',
 	TRANSITION_REJECTED: '不传 to 调一次看当前可转移目标；终结态如果用户授意，由用户推进。',
 	CARD_NOT_FOUND: '先用 taskboard_cards 确认编号；已删除的卡不能转移。',
 } satisfies Partial<Record<ErrorCode, string>>;
