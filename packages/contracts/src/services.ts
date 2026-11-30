@@ -40,6 +40,7 @@ const SERVICE_KEYS = [
 	'core',
 	'bus',
 	'templates',
+	'validation',
 	'agentGuard',
 	'defaultWorkspaceId',
 	'resolveDefaultWorkspace',
@@ -59,12 +60,13 @@ const SERVICE_NAMES = [
 	'taskboard3Core',
 	'taskboard3Bus',
 	'taskboard3Templates',
+	'taskboard3Validation',
 	'taskboard3AgentGuard',
 	'taskboard3DefaultWorkspaceId',
 	'taskboard3ResolveDefaultWorkspace',
 ] as const;
 
-/** 一个服务名（7 个字面量的联合）。 */
+/** 一个服务名（8 个字面量的联合）。 */
 export type ServiceName = (typeof SERVICE_NAMES)[number];
 
 /**
@@ -82,6 +84,14 @@ const SERVICE_TABLE = {
 	bus: 'taskboard3Bus',
 	/** `@taskboard/dsh-core` provide（模板 / 类别 / 领域三个注册表）；领域扩展行 inject。 */
 	templates: 'taskboard3Templates',
+	/**
+	 * `@taskboard/dsh-core` provide（core 实例的**校验端口** —— `Taskboard.validation()`）。
+	 *
+	 * ⚠ 换实现是**换一个满足 `ValidationPort` 的对象**（端口在 `validation.ts`），
+	 *   不需要拆包：core 拿不到注入时回落自己的默认实现（`template/loader.ts` +
+	 *   `template/schema.ts` 的组合），所以少一行 provide 也照常跑。
+	 */
+	validation: 'taskboard3Validation',
 	/** `@taskboard/dsh-agent-guard` provide；`@taskboard/dsh-permissions` inject（闸门）、dsh / dsh-tools 用 `ctx.get()` 可选探测。 */
 	agentGuard: 'taskboard3AgentGuard',
 	/** `@taskboard/dsh-core` provide；dsh-tools inject。⚠ 值是 `() => Promise<string>`，不是字符串 id。 */
@@ -91,7 +101,7 @@ const SERVICE_TABLE = {
 } as const satisfies Readonly<Record<ServiceKey, ServiceName>>;
 
 /**
- * 7 个 DI 服务名。
+ * 8 个 DI 服务名。
  *
  * 直接用 `SERVICES.store` / `SERVICES.core` …；**不要再写字面量**。
  * 值保留字面量类型，所以 `inject: [SERVICES.core]` 的运行时字符串就是名字本身。

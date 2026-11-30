@@ -1,12 +1,14 @@
 /**
  * `@taskboard/contracts` —— 任务板跨包契约。
  *
- * 两类东西：
+ * 三类东西：
  *
- * 1. **DI 服务名**（`services.ts`）：7 个 Cordis 服务名的唯一真值，
+ * 1. **DI 服务名**（`services.ts`）：8 个 Cordis 服务名的唯一真值，
  *    `provide` / `inject` 双方共用（字符串拼错不再静默失配）。
  * 2. **wire DTO**（`wire.ts`）：跨 HTTP 边界的 JSON 形状，服务端与浏览器共用
  *    （客户端 re-export，旧导入路径不变；服务端用它标注应答）。
+ * 3. **端口形状**（`validation.ts`）：`ValidationPort` —— 校验能力的接口面，
+ *    实现留在 core，换实现靠 `provide('taskboard3Validation', …)`（issue #6 第 3 项）。
  *
  * ## 硬约束（不要破坏）
  *
@@ -21,6 +23,13 @@
 
 export { SERVICES } from './services.ts';
 export type { ServiceKey, ServiceName } from './services.ts';
+
+export type {
+	ContentValidationFailure,
+	ContentValidationResult,
+	TemplateDefinitionResult,
+	ValidationPort,
+} from './validation.ts';
 
 export type {
 	ArchiveResult,

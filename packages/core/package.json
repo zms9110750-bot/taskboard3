@@ -26,6 +26,7 @@
     "clean": "node -e \"require('node:fs').rmSync('lib',{recursive:true,force:true})\""
   },
   "dependencies": {
+    "@taskboard/contracts": "workspace:*",
     "@taskboard/protocol": "workspace:*",
     "yaml": "^2.5.0",
     "zod": "^4.6.7"

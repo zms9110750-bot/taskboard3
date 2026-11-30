@@ -21,6 +21,9 @@ importers:
 
   packages/core:
     dependencies:
+      '@taskboard/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@taskboard/protocol':
         specifier: workspace:*
         version: link:../protocol
