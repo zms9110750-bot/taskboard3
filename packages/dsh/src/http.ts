@@ -36,6 +36,7 @@
  *   将来它提供了再抽，**现在不要**在 dsh 里再造一层抽象。
  */
 
+import type { PermissionView, ToolPolicyView } from '@taskboard/contracts';
 import type { CardActionLevel, SearchCondition, Taskboard, ToolPolicyScopeInput } from '@taskboard/core';
 import { BASE_TOOLS, CARD_ACTION_OPTIONS, isAdoptTransition, missingRenderers } from '@taskboard/core';
 import type { ToolGuardKv, ToolGuardLevel } from '@taskboard/dsh-agent-guard';
@@ -235,21 +236,10 @@ function optionalStringList(
 	return { ok: true, value: raw };
 }
 
-/**
- * 「模板授权」页的数据形状 —— **GET 与 PUT 成功后的回声共用一份**。
- *
- * ⚠ 不导出、不第二处拼：PUT 如果自己再拼一遍，GET 与 PUT 的回声迟早漂
- *   （AGENTS 3.6：第二份真值）。
+/*
+ * 「模板授权」页的数据形状来自 `@taskboard/contracts` 的 `ToolPolicyView` ——
+ * **GET 与 PUT 成功后的回声共用一份**，本文件不再声明第二份。
  */
-interface ToolPolicyView {
-	readonly baseTools: readonly string[];
-	readonly unclaimed: readonly string[];
-	readonly common: readonly string[];
-	readonly groups: readonly { readonly name: string; readonly tools: readonly string[] }[];
-	readonly groupMembers: readonly { readonly group: string; readonly templates: readonly string[] }[];
-	readonly templates: readonly { readonly templateRef: string; readonly tools: readonly string[] }[];
-	readonly effective: readonly { readonly templateRef: string; readonly tools: readonly string[] }[];
-}
 
 /**
  * 组装「模板授权」页的视图：**所有真值都从 core 来**。
@@ -283,33 +273,18 @@ function toolPolicyViewOf(taskboard: Taskboard): ToolPolicyView {
 
 /* ────────────────────────── 两条正交轴的档位 ────────────────────────── */
 
-/**
- * `GET /api/permission` 的 `data` 形状（也是 POST 成功后的回声）。
+/*
+ * `GET /api/permission` 的 `data` 形状来自 `@taskboard/contracts` 的
+ * `PermissionView`（快照 + 总闸），本文件不再声明第二份。
  *
  * ⚠ **选项表来自 core**（`CARD_ACTION_OPTIONS` / `TOOL_GUARD_OPTIONS`），
  * 本文件不硬编码第二份 —— 第二份清单一旦漂移就是「UI 显示一个存不进去的档」，
  * 而且不报错。core 的选项表本身有 `satisfies` + 「每档恰好出现一次」的
  * 编译期断言（AGENTS 3.7）。
  */
-interface PermissionState {
-	readonly cardActionLevel: CardActionLevel;
-	readonly toolGuardLevel: ToolGuardLevel;
-	readonly cardActionOptions: typeof CARD_ACTION_OPTIONS;
-	readonly toolGuardOptions: typeof TOOL_GUARD_OPTIONS;
-	/**
-	 * 总闸：角色为 `ai` 的改卡状态操作允不允许。
-	 *
-	 * 用户 `2026-11-23`：「core提供的后端里面有一个开关设置和权限。
-	 * 用指令和UI可以改这个开关。然后会限制改卡状态的角色为ai的部分的操作。」
-	 *
-	 * ⚠ **它不是第三条轴**（用户已明确「两条正交轴」）—— 它管的是**角色**：
-	 *   关掉之后 `user` 点按钮、`system` 自动重算都不受影响。
-	 */
-	readonly aiStateChangeAllowed: boolean;
-}
 
 /** 读两条轴的当前档位 + 总闸 + 选项表。 */
-function permissionStateOf(taskboard: Taskboard, kv: ToolGuardKv): PermissionState {
+function permissionStateOf(taskboard: Taskboard, kv: ToolGuardKv): PermissionView {
 	return {
 		cardActionLevel: taskboard.getCardActionLevel(),
 		/*
