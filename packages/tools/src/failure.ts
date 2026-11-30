@@ -145,7 +145,7 @@ export const TOOL_NEXT_STEPS = {
 	CONTENT_INVALID: '先调 taskboard_raw_card 看当前 JSON，再按 issues 里的章节名与字段修正后重试。',
 	TRANSITION_REJECTED: '不传 to 调一次看当前可转移目标；终结态如果用户授意，由用户推进。',
 	RELATION_TARGET_INVALID: '关系目标必须是同空间中已存在、未删除、非草稿的卡；先用 taskboard_cards 确认编号。',
-	CLAIM_REJECTED: '不传 to 调一次看条件目标；按 blockers 先完成依赖，或先释放手上另一张处理中工作卡。',
+	CLAIM_REJECTED: '不传 to 调一次看条件目标；依赖必须全部「成功」才能领取（失败 / 取消 / 拒绝都算不成功，系统已给下游建了「阻碍」），或先释放手上另一张处理中工作卡。',
 	FIELD_REQUIRED: '补上缺失字段后重试；不确定字段名就先看本工具的说明。',
 	CARD_ENDED_IMMUTABLE: '这张卡已完结，内容不能再改。要接着做就新建一张卡（taskboard_create）；只想看内容用 taskboard_raw_card。',
 	AI_STATE_CHANGE_DISABLED: '任务板当前不允许 AI 改卡状态。把要做的状态变化告诉用户，让用户点按钮；或让用户先把开关打开。',

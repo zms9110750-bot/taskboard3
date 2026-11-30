@@ -235,7 +235,7 @@ describe('状态转移执行', () => {
 		assert.equal((byB as { detail?: { reason?: string } }).detail?.reason, 'ALREADY_HOLDING_A_CARD');
 	});
 
-	it('领取准入①：依赖未结束 ⇒ DEPENDENCY_NOT_ENDED', async () => {
+	it('领取准入①：依赖未结束 ⇒ DEPENDENCY_NOT_SUCCEEDED', async () => {
 		/* 一张 goal 作为依赖目标，保持「提交」（未终结）。 */
 		const depId = await makeCard('goal');
 		await tb.adopt(ws, depId, 'user');
@@ -255,7 +255,7 @@ describe('状态转移执行', () => {
 		assert.equal(result.ok, false);
 		assert.equal(result.code, 'CLAIM_REJECTED');
 		const detail = (result as { detail?: { reason?: string; blockers?: string[] } }).detail;
-		assert.equal(detail?.reason, 'DEPENDENCY_NOT_ENDED');
+		assert.equal(detail?.reason, 'DEPENDENCY_NOT_SUCCEEDED');
 		assert.deepEqual(detail?.blockers, [depId]);
 	});
 

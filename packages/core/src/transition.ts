@@ -48,7 +48,6 @@ import {
 	childIdsOf,
 	findCard,
 	holderIdsOf,
-	isEndedCard,
 	isHeldBy,
 	withHistory,
 	withHolder,
@@ -161,8 +160,21 @@ export type ClaimRejectReason =
 	 * ⇒ 只有「工作」类是执行权限凭证。目标 / 设计 / 记录直接在聊天里做。
 	 */
 	| 'KIND_NEEDS_NO_CLAIM'
-	/** 依赖（`dependsOn` 边）里有没结束的卡。 */
-	| 'DEPENDENCY_NOT_ENDED'
+	/**
+	 * 依赖（`dependsOn` 边）里**还没成功**的卡。
+	 *
+	 * 用户 `2026-11-30`：
+	 * > 必须成功。如果不成功，让系统自动的给那个需要他成功的任务，创建一个阻碍。
+	 * > 也就是说不自动的把他取消或者失败，而是把他摆出来给看。
+	 *
+	 * ⇒ 口径从「已结束」（成功/失败/取消/拒绝都算）收紧为「**必须成功**」。
+	 *   没结束的、结束了但不是成功的，都算这一条。
+	 *
+	 * ⚠ 名字原来叫 `DEPENDENCY_NOT_ENDED`。**改名是故意的**：旧名字读起来像
+	 *   「等它结束就行」，而新口径是「等它成功」—— 留着旧名会让调用方按错的
+	 *   语义处理（issue #85）。
+	 */
+	| 'DEPENDENCY_NOT_SUCCEEDED'
 	/** 有子任务停在「需要授权」—— 作者要先处理它。 */
 	| 'CHILD_NEEDS_AUTH'
 	/** 同一持有者名下已有**另一张**处理中的**工作**卡（一次只能做一件事）。 */
@@ -174,7 +186,7 @@ export interface ClaimRejection {
 	readonly reason: ClaimRejectReason;
 	/** 人话说明（已含具体卡号）。 */
 	readonly message: string;
-	/** 阻塞它的卡（依赖没结束 / 子任务要授权 / 手上那张卡）。 */
+	/** 阻塞它的卡（依赖没成功 / 子任务要授权 / 手上那张卡）。 */
 	readonly blockers?: readonly CardId[];
 }
 
@@ -195,7 +207,7 @@ export interface ClaimContext {
 /**
  * 判「能不能领取」—— **纯函数**。
  *
- * ## 三条准入（用户 `2026-11-13` 的新口径）
+ * ## 三条准入（用户 `2026-11-13` 的新口径）+ 一条依赖闸
  *
  * > 一次一张要的。因为自动化下。就是工作卡给的权限。这是为了防止越狱。
  * > 比如编写代码是没有命令行的。跑一边要另外开卡。这也是为了记录流程。
@@ -207,7 +219,8 @@ export interface ClaimContext {
  * |---|---|---|
  * | ① | 必须是**需要领取的类别**（= 工作） | 领取 = 执行权限凭证；其它类在纯聊天里就能做 |
  * | ② | 必须是「提交」状态 | 已经处理中 / 终结态的卡不用再领 |
- * | ③ | 这个 holder 名下**没有另一张**处理中的**工作**卡 | 「一次一张」—— 防止一个 AI 同时开两条执行线 |
+ * | ③ | 依赖（`dependsOn`）**全部成功** | 用户 `2026-11-30`：「必须成功」（issue #85）|
+ * | ④ | 这个 holder 名下**没有另一张**处理中的**工作**卡 | 「一次一张」—— 防止一个 AI 同时开两条执行线 |
  *
  * ## ⚠ 「一张卡只能一个人领」这条**已删除**
  *
@@ -250,20 +263,36 @@ export function judgeClaim(
 		};
 	}
 
-	/* ③ 依赖全部结束 */
-	const unfinished: CardId[] = [];
+	/*
+	 * ③ 依赖**全部成功**（用户 `2026-11-30`，issue #85）
+	 *
+	 * 旧口径是「依赖全部已结束」——失败 / 取消 / 拒绝也能放行。用户明确否掉了：
+	 * 「必须成功。如果不成功……创建一个阻碍……把他摆出来给看。」
+	 * ⇒ 失败 / 取消 / 拒绝**也必须拦住**；由系统建阻碍（`blocker.ts` + `index.ts`），
+	 *   但**绝不自动取消 / 失败**下游卡 —— 那是用户的事。
+	 */
+	const notSucceeded: CardId[] = [];
 	for (const link of card.relations.links) {
 		if (link.label !== 'dependsOn') continue;
 		const target = findCard(cards, link.to);
 		if (target === undefined) continue;
-		if (!isEndedCard(target)) unfinished.push(target.id);
+		if (target.status !== TaskState.COMPLETED) notSucceeded.push(target.id);
 	}
-	if (unfinished.length > 0) {
+	if (notSucceeded.length > 0) {
+		const parts = notSucceeded.map((id) => {
+			const target = findCard(cards, id);
+			return target === undefined
+				? id
+				: `${id}「${target.title}」（${labelOf(target.status)}）`;
+		});
 		return {
 			ok: false,
-			reason: 'DEPENDENCY_NOT_ENDED',
-			message: `依赖还没结束：${unfinished.join('、')}。`,
-			blockers: unfinished,
+			reason: 'DEPENDENCY_NOT_SUCCEEDED',
+			message:
+				`依赖还没成功：${parts.join('、')}。` +
+				'依赖必须全部「成功」才能领取（失败 / 取消 / 拒绝都算不成功）；' +
+				'系统会为下游卡自动建一张「阻碍」，先把依赖弄成功。',
+			blockers: notSucceeded,
 		};
 	}
 

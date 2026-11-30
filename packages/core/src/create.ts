@@ -36,8 +36,18 @@ import type { TemplateRegistry } from './template/registry.ts';
 import type { TemplateDef } from './template/types.ts';
 import type { TaskboardValidation } from './validation.ts';
 
-/** 建卡来源。 */
-export type CreateOrigin = 'panel' | 'derive' | 'fork' | 'import';
+/**
+ * 建卡来源。
+ *
+ * | 值 | 谁建的 |
+ * |---|---|
+ * | `panel` | 面板 / AI 工具（默认） |
+ * | `derive` | 从父卡派生 |
+ * | `fork` | 取代时复制出的新卡 |
+ * | `import` | 导入 |
+ * | `blocker` | **系统自动建的「依赖阻碍」**（issue #85，见 `blocker.ts`） |
+ */
+export type CreateOrigin = 'panel' | 'derive' | 'fork' | 'import' | 'blocker';
 
 /** 建卡入参。 */
 export interface CreateInput {
@@ -71,6 +81,22 @@ export interface CreateInput {
 	readonly domain?: string;
 	readonly note?: string;
 	readonly origin?: CreateOrigin;
+	/**
+	 * **系统自动建卡的原因**（issue #85 的依赖阻碍）—— 写进 create 历史 detail，
+	 * 同时充当幂等键。
+	 *
+	 * ## 为什么放在历史 detail 里，而不是给 `Card` 加字段
+	 *
+	 * 幂等要跨进程重启有效 ⇒ 必须随卡落库；而它又只是「这张卡为什么存在」的审计，
+	 * 不是卡的业务字段。历史本来就是干这个的（`HistoryEntry.detail` 是既有的
+	 * 机读扩展点）。加字段则会改存储形状 / HTTP 形状 —— 那是本任务边界外的事。
+	 *
+	 * ⚠ **普通建卡不传**；只有 `index.ts` 的自动阻碍路径会传。
+	 */
+	readonly blockerOf?: {
+		readonly downstreamId: string;
+		readonly dependencyId: string;
+	};
 	/**
 	 * 谁建的卡 —— **必填，没有默认值**（用户 `2026-11-22`）。
 	 *
@@ -238,7 +264,12 @@ export function buildCard(input: CreateInput, deps: CreateDeps): CreateResult {
 		 * 现在 `actor` 是必填 ⇒ 漏传在编译期就红。
 		 */
 		actor: input.actor,
-		detail: { origin: input.origin ?? 'panel', templateRef: template.ref },
+		detail: {
+			origin: input.origin ?? 'panel',
+			templateRef: template.ref,
+			/* 自动建的阻碍：把「为哪张下游卡、哪张依赖卡」记进 create 历史（也是幂等键）。 */
+			...(input.blockerOf === undefined ? {} : { blockerOf: input.blockerOf }),
+		},
 	};
 
 	const card: Card = {

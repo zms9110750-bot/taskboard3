@@ -217,12 +217,21 @@ const NON_CONTENT_ACTIONS: ReadonlySet<string> = new Set(['recompute']);
  * |---|---|---|
  * | `'ai'` | `ai: true` | AI 改过 ⇒ **用户**未读 |
  * | `'user'` | `user: true` | 用户改过 ⇒ **AI** 未读 |
+ * | `'system'` | 都不置 | 机器自己（自动重算 / 取代级联 / 自动阻碍）不是人也不是 AI |
  *
  * ⚠ 命名以**「谁改的」**为准（与 `updates()` 的返回值一致）。
+ *
+ * ⚠ `'system'` 那一行是 `2026-11-30` 补的（issue #86 / #85）：以前只有
+ *   `recompute` 一种 system 事件，靠 `NON_CONTENT_ACTIONS` 按 action 跳过；
+ *   现在 system 事件不止一种（取代级联置「取消」、自动建阻碍），
+ *   按 action 白名单迟早会漏一条 ⇒ 直接按 actor 判。
+ *   不这么做的话，「系统取代了你」会被记成「用户改过」（`else` 分支），
+ *   未读方向就反了 —— 而且不报错（用户 `2026-11-13` 的对称未读规则）。
  */
 export function unreadAfter(unread: CardUnread, entry: HistoryEntry): CardUnread {
 	/* 机器推导不算「改过」。 */
 	if (NON_CONTENT_ACTIONS.has(entry.action)) return unread;
+	if (entry.actor === 'system') return unread;
 	if (entry.actor === 'ai') return unread.ai ? unread : { ...unread, ai: true };
 	return unread.user ? unread : { ...unread, user: true };
 }

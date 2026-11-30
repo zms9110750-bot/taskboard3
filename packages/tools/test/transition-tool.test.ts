@@ -59,7 +59,7 @@ describe('taskboard_transition', () => {
 		const text = await runOk(fixture, 'taskboard_transition', { id: main });
 		assert.ok(text.includes('接下来可转移的目标'), text);
 		assert.ok(text.includes('条件目标'), text);
-		assert.ok(text.includes('DEPENDENCY_NOT_ENDED'), text);
+		assert.ok(text.includes('DEPENDENCY_NOT_SUCCEEDED'), text);
 		assert.ok(text.includes(`阻塞卡：${dep}「依赖卡」`), text);
 		assert.ok(text.includes('执行方式'), text);
 
