@@ -69,7 +69,7 @@ export const EMPTY_UI_STATE: UiState = Object.freeze({
 });
 
 /** kv 键前缀：组定义。 */
-// TODO(审查): [⑦] 一个空间拆三个 kv 键（下面三个前缀）；将来加一个 UI 态就要再加键，且写入非原子（见 http.ts 的 PUT /api/ui-state）。
+// TODO(审查): [⑦] 一个空间拆三个 kv 键（下面三个前缀）；将来加一个 UI 态就要再加键，且写入非原子（见 http/routes-ui.ts 的 PUT /api/ui-state）。
 //   合并成 `ui.state.<ws>` 单键（原子、扩展不加键）更好，但属数据迁移，需用户点头。
 const GROUPS_KEY_PREFIX = 'ui.groups.';
 
