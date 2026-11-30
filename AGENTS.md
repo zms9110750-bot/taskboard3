@@ -566,6 +566,39 @@ pnpm install
   - Issue 评论：`bot-issue-write.yml`（workflow_dispatch，纯内存输入 `issue` + `body`，不落文件；重复触发会先清掉该 issue 旧的 bot 评论）
 - 发完看 `author`：必须是 `github-actions`，不是 `zms9110750`
 
+### 8.4b ⚠ commit 身份：AI 的提交不许记在用户头上（用户 `2026-11-30`）
+
+**症状**：PR 本体是 `zms-agent-bot[bot]`（MCP 建的），但 PR 里每个 commit 的**头像和作者都是用户本人** ⇒ 看不出哪些是 AI 改的。
+
+**两个原因**（两个都要治）：
+
+1. **本机 git 身份就是用户邮箱**，且 `user.name` 被填成了邮箱本身：
+   ```
+   user.name  = 1622989459@qq.com     ← 名字不该是邮箱
+   user.email = 1622989459@qq.com
+   ```
+   子 agent 在 worktree 里直接 `git commit` ⇒ 全部记在用户名下。
+
+2. **`git cherry-pick` 默认保留原作者** ⇒ lead 集成时只换了 committer，作者仍是用户。
+
+**修法**：
+
+```powershell
+# 仓库级（clone 带过来，worktree 共用）
+git config user.name  'zms-agent-bot[bot]'
+git config user.email '362192127+zms-agent-bot[bot]@users.noreply.github.com'
+```
+
+- 这个 noreply 邮箱里的数字是 **App 的 user id**，GitHub 据此把 commit 归到 `zms-agent-bot[bot]` 名下（不归用户）
+- **cherry-pick 要 `--reset-author`**，否则作者仍是上游那位：
+  ```powershell
+  git cherry-pick --reset-author <sha>…
+  ```
+- 派活时在任务书里写死这一条，不要指望子 agent 自己想
+- 核对：`git log -1 --format='%an <%ae>'` 必须是 `zms-agent-bot[bot]`
+
+⚠ 已合并进 main 的历史 commit 不重写（force push main 风险大于收益）；此规则**从新提交起生效**。
+
 ### 8.5 讨论必须带版本与来源
 
 - **每个讨论正文第一段必须 link 一个 tag**：写明「这是对哪个版本的评审」
