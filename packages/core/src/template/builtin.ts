@@ -42,6 +42,8 @@ import { fileURLToPath } from 'node:url';
 
 import { parse as parseYaml } from 'yaml';
 
+import type { ValidationPort } from '@taskboard/contracts';
+
 import { fromRaw } from './loader.ts';
 import type { TemplateDef } from './types.ts';
 
@@ -92,14 +94,44 @@ export interface BuiltinTemplates {
 }
 
 /**
- * 同步读一遍包内的 `templates/`。
+ * **模板定义校验**那一半的端口方法（`ValidationPort.fromRaw`）。
+ *
+ * 内置模板加载只需要这一半：读 YAML → 校验定义。内容校验（`validate`）要对着
+ * 具体模板的章节做，与「加载配置」不是同一件事。
+ */
+export type TemplateDefinitionParser = ValidationPort<TemplateDef>['fromRaw'];
+
+/** 一个「读到了、但还没做定义校验」的模板文件。 */
+interface RawTemplateFile {
+	/** 文件绝对路径（只为报错可读）。 */
+	readonly file: string;
+	/** 模板引用（文件名去扩展名）。 */
+	readonly ref: string;
+	/** `parseYaml()` 的产物（**未校验**）。 */
+	readonly raw: unknown;
+}
+
+/** 一次性**读盘**的结果（不含定义校验）。 */
+interface BuiltinRaw {
+	/** 读到了、且 YAML 语法合法的文件（顺序 = 文件名排序）。 */
+	readonly files: readonly RawTemplateFile[];
+	/** 读盘 / YAML 语法层面的错误。 */
+	readonly errors: readonly BuiltinTemplateError[];
+}
+
+/**
+ * 同步读一遍包内的 `templates/` —— **只做「读 + YAML 解析」**，不做定义校验。
+ *
+ * 定义校验交给调用方传进来的 `parse`（校验端口的 `fromRaw`），因为那件事
+ * `2026-11-30` 起属于**端口**（issue #6 第 3 项）：换校验实现时，内置模板的定义
+ * 也要走同一个实现，否则「模板定义校验」会有两套规则。
  *
  * 逐文件容错：坏文件记进 `errors`，继续下一个。
  *
- * @returns 模板 + 错误
+ * @returns 原始 YAML（未校验）+ 读盘错误
  */
-function readBuiltinTemplates(): BuiltinTemplates {
-	const templates: TemplateDef[] = [];
+function readBuiltinRaw(): BuiltinRaw {
+	const files: RawTemplateFile[] = [];
 	const errors: BuiltinTemplateError[] = [];
 
 	let names: string[];
@@ -112,7 +144,7 @@ function readBuiltinTemplates(): BuiltinTemplates {
 		 * 记一条错误，UI 那边会看到空模板清单。
 		 */
 		return {
-			templates,
+			files,
 			errors: [
 				{
 					file: TEMPLATES_DIR,
@@ -152,7 +184,44 @@ function readBuiltinTemplates(): BuiltinTemplates {
 			continue;
 		}
 
-		const result = fromRaw(ref, parsed);
+		files.push({ file, ref, raw: parsed });
+	}
+
+	return { files, errors };
+}
+
+/**
+ * 惰性缓存：**第一次调用时读盘**，之后全在内存。
+ *
+ * 为什么不在模块求值时就读：`package.json` 声明了 `"sideEffects": false`，
+ * 模块求值即读盘会让打包器把它当「可裁掉 / 可重排」的副作用（顺序问题），
+ * 而「加载一次」的语义用首次调用 memo 同样成立 —— 首次调用发生在
+ * `createTaskboard()` 的装配里，之后行为完全等价。
+ *
+ * ⚠ **只缓存读盘结果，不缓存定义校验结果**：校验结果取决于调用方传进来的
+ * `parse`（端口），缓存它会让「第二个任务板用另一个校验实现」静默复用到第一个的
+ * 解析结果。读盘才是那个「只该发生一次」的动作。
+ */
+let cachedRaw: BuiltinRaw | undefined;
+
+/** 取（或首次读盘并缓存）内置模板的原始 YAML。 */
+function builtinRaw(): BuiltinRaw {
+	cachedRaw ??= readBuiltinRaw();
+	return cachedRaw;
+}
+
+/**
+ * 用给定的定义校验器解析一遍内置模板。
+ *
+ * @param parse 模板定义校验（端口 `fromRaw`）
+ */
+function loadBuiltin(parse: TemplateDefinitionParser): BuiltinTemplates {
+	const raw = builtinRaw();
+	const templates: TemplateDef[] = [];
+	const errors: BuiltinTemplateError[] = [...raw.errors];
+
+	for (const { file, ref, raw: parsed } of raw.files) {
+		const result = parse(ref, parsed);
 		if ('error' in result) {
 			errors.push({ file, message: result.error });
 			continue;
@@ -164,35 +233,24 @@ function readBuiltinTemplates(): BuiltinTemplates {
 }
 
 /**
- * 惰性缓存：**第一次调用时读盘**，之后全在内存。
- *
- * 为什么不在模块求值时就读：`package.json` 声明了 `"sideEffects": false`，
- * 模块求值即读盘会让打包器把它当「可裁掉 / 可重排」的副作用（顺序问题），
- * 而「加载一次」的语义用首次调用 memo 同样成立 —— 首次调用发生在
- * `createTaskboard()` 的装配里，之后行为完全等价。
- */
-let cached: BuiltinTemplates | undefined;
-
-/** 取（或首次读盘并缓存）内置模板加载结果。 */
-function builtin(): BuiltinTemplates {
-	cached ??= readBuiltinTemplates();
-	return cached;
-}
-
-/**
  * 取内置模板。
  *
+ * @param parse 模板定义校验器；省略 = core 自己的 `fromRaw`（默认实现）。
+ *   `createTaskboard` 会传 `validation.fromRaw`，让内置模板与其它模板走同一个实现。
  * @returns 加载成功的模板（`readonly`，可直接 for 循环注册）
  */
-export function builtinTemplates(): readonly TemplateDef[] {
-	return builtin().templates;
+export function builtinTemplates(parse: TemplateDefinitionParser = fromRaw): readonly TemplateDef[] {
+	return loadBuiltin(parse).templates;
 }
 
 /**
  * 取内置模板的加载错误。
  *
+ * @param parse 同 `builtinTemplates`
  * @returns 一个坏文件一条；正常情况下为空
  */
-export function builtinTemplateErrors(): readonly BuiltinTemplateError[] {
-	return builtin().errors;
+export function builtinTemplateErrors(
+	parse: TemplateDefinitionParser = fromRaw,
+): readonly BuiltinTemplateError[] {
+	return loadBuiltin(parse).errors;
 }

@@ -15,6 +15,8 @@
  * 本包（@taskboard/dsh-core）
  *   ├─ createTaskboard({ store: ctx.taskboard3Store })
  *   ├─ provide('taskboard3Core', taskboard)      ← 其余插件行 inject 它
+ *   ├─ provide('taskboard3Templates', …)         ← 模板 / 类别 / 领域注册表
+ *   ├─ provide('taskboard3Validation', …)        ← 校验端口（issue #6 第 3 项）
  *   └─ provide('taskboard3DefaultWorkspaceId', f) ← 入口的默认空间策略
  * ```
  *
@@ -103,6 +105,20 @@ export const DEFAULT_WORKSPACE_SERVICE = SERVICES.defaultWorkspaceId;
 export const TEMPLATES_SERVICE = SERVICES.templates;
 
 /**
+ * 提供的**校验端口**服务名（issue #6 第 3 项 / 讨论 #8 §5）。
+ *
+ * 值是 `taskboard.validation()` —— **本实例正在用的那一份**（core 的默认实现，
+ * 除非有人给 `createTaskboard({ validation })` 注入了别的）。端口形状在
+ * `@taskboard/contracts` 的 `ValidationPort`；实现留在 core（讨论 #8：先 DI 化，
+ * 出现第二个实现再拆包 —— 现在拆包换不来可替换性，那是端口给的）。
+ *
+ * ⚠ **它不是本行能缺的前提**：core 拿不到注入时回落自己的默认实现，
+ *   所以关掉这一行 / 少一行 provide 的 profile 也照常校验、照常跑。
+ *   这里 provide 出去是为了「别的行复用同一份校验」，不是为了让 core 能启动。
+ */
+export const VALIDATION_SERVICE = SERVICES.validation;
+
+/**
  * 提供的广播总线服务名。
  *
  * ⚠ **原型期脚手架**：与 `core/src/bus.ts` 同生共死。
@@ -176,6 +192,17 @@ export function apply(ctx: ApplyContext): void {
 		domains: taskboard.domains(),
 	});
 	ctx.provide(TEMPLATES_SERVICE, contribution);
+
+	/*
+	 * 校验端口（issue #6 第 3 项）。
+	 *
+	 * provide 的是 **core 实例正在用的那份**（`taskboard.validation()`）：它已经
+	 * `start()` 了 schema 缓存并订阅了两个注册表，别的行直接拿到同一份就够，
+	 * 不该各自 `new ContentSchemaCache()`（那会各自缓存、各自重建）。
+	 *
+	 * ⚠ 生命周期归 core：`taskboard.close()` 里 `stop()`。本行只负责把它登记成服务。
+	 */
+	ctx.provide(VALIDATION_SERVICE, taskboard.validation());
 
 	/*
 	 * TODO(审查) 本文件头声明「默认空间是入口策略，不是 core 概念」，但策略住在核心实例包里；

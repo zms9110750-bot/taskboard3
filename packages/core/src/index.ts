@@ -77,8 +77,8 @@ import { builtinTemplateErrors, builtinTemplates } from './template/builtin.ts';
 import { DomainRegistry, BUILTIN_DOMAINS } from './template/domains.ts';
 import { KindRegistry, BUILTIN_KINDS } from './template/kinds.ts';
 import { TemplateRegistry } from './template/registry.ts';
-import { ContentSchemaCache } from './template/schema.ts';
 import type { TemplateDef, TemplateMeta, TemplateSummary } from './template/types.ts';
+import { createDefaultValidation, type TaskboardValidation } from './validation.ts';
 import {
 	createWorkspace,
 	ensureAnyWorkspace,
@@ -153,6 +153,21 @@ type CommonOptions = {
 	 *   拆掉时删这一行即可 —— 默认不创建，所以生产路径零开销。
 	 */
 	readonly bus?: Bus;
+	/**
+	 * 校验端口。**省略 = 用 core 自己的默认实现**（`createDefaultValidation`）。
+	 *
+	 * 端口形状在 `@taskboard/contracts` 的 `ValidationPort`；core 的落地在
+	 * `validation.ts`。注入它是**换校验实现**的唯一入口 —— 不需要拆包、不需要
+	 * core 改依赖（issue #6 第 3 项 / 讨论 #8 §5：先 DI 化，出现第二个实现再拆）。
+	 *
+	 * ⚠ **回落是刻意的**：`createTaskboard({ store })` 不传它就与改造前
+	 *   完全同一条代码路径（同一个 `ContentSchemaCache` + 同一个 `fromRaw`）。
+	 *   ⇒ 少一行 `provide` 的 profile、MCP 入口、单测都照常跑。
+	 *
+	 * ⚠ 注入实现的 schema 缓存**归注入方管**：`taskboard.close()` 只 `stop()`
+	 *   自己造的那份（别人的资源不该由 core 收尾）。
+	 */
+	readonly validation?: TaskboardValidation;
 };
 
 /** 工厂参数：`store` 必填，其余可选。 */
@@ -747,6 +762,16 @@ export interface Taskboard {
 	kinds(): KindRegistry;
 	domains(): DomainRegistry;
 	actions(): ActionRegistry;
+	/**
+	 * **校验端口**（issue #6 第 3 项）。
+	 *
+	 * 返回的**就是本实例正在用的那个端口**：注入过就返回注入的，否则返回 core 的
+	 * 默认实现。宿主行把它 `provide(SERVICES.validation, …)` 出去，别的插件行就能
+	 * 拿到同一份校验（而不是各自 `new` 一个缓存、各自订阅注册表）。
+	 *
+	 * ⚠ 这是**读**接口：换实现走 `TaskboardOptions.validation`，不从返回值改。
+	 */
+	validation(): TaskboardValidation;
 	listTemplates(): readonly TemplateSummary[];
 	templateMeta(ref: string): TemplateMeta | undefined;
 	/** 上一次目录加载的错误。 */
@@ -818,8 +843,28 @@ export function createTaskboard(options: TaskboardOptions): Taskboard {
 	const domains = new DomainRegistry();
 	/* 变更通知由各自的注册表广播；schema 缓存自己订阅（见 `ContentSchemaCache.start`）。 */
 	const actions = new ActionRegistry();
-	const schemas = new ContentSchemaCache(templates, actions);
-	schemas.start();
+
+	/*
+	 * ── 校验端口（issue #6 第 3 项 / 讨论 #8 §5） ──
+	 *
+	 * 端口形状在 `@taskboard/contracts`（`ValidationPort`），默认实现在 `validation.ts`。
+	 * **注入优先、否则回落自己那份** —— 回落不是「降级」，就是改造前的那条代码路径：
+	 * 同一个 `ContentSchemaCache` + 同一个 `fromRaw`，只是包了一层端口对象。
+	 *
+	 * ⚠ 只有自己造的那份才由本实例 `stop()`（注入实现的缓存归注入方）。
+	 */
+	let validation: TaskboardValidation;
+	let stopValidation: (() => void) | undefined;
+	if (options.validation === undefined) {
+		const fallback = createDefaultValidation(templates, actions);
+		validation = fallback.port;
+		stopValidation = () => {
+			fallback.stop();
+		};
+	} else {
+		validation = options.validation;
+		stopValidation = undefined;
+	}
 
 	if (options.builtinKinds !== false) for (const kind of BUILTIN_KINDS) kinds.register(kind);
 	if (options.builtinDomains !== false) for (const domain of BUILTIN_DOMAINS) domains.register(domain);
@@ -837,10 +882,15 @@ export function createTaskboard(options: TaskboardOptions): Taskboard {
 	 * （用 core 自己的 `import.meta.url` 反推包根，**不靠外部传目录**）。
 	 *
 	 * ⚠ `registerAll` 而不是逐个 `register`：18 个逐个通知会让 schema 缓存白重建 18 次。
+	 *
+	 * ⚠ 解析走**校验端口**的 `fromRaw`（`2026-11-30`，issue #6 第 3 项）：
+	 *   模板定义校验是端口的一件事，加载内置模板是最主要的那条调用链。
+	 *   换实现时它也会接住内置模板的解析 —— 所以这里传 `validation.fromRaw`，
+	 *   而不是直接 import `loader.ts` 的函数（那个函数是默认实现的一部分）。
 	 */
 	if (options.builtinTemplates !== false) {
-		templates.registerAll(builtinTemplates());
-		templates.setErrors(builtinTemplateErrors());
+		templates.registerAll(builtinTemplates(validation.fromRaw));
+		templates.setErrors(builtinTemplateErrors(validation.fromRaw));
 	}
 
 	/** 读一个空间全部卡。 */
@@ -1450,7 +1500,7 @@ export function createTaskboard(options: TaskboardOptions): Taskboard {
 			const built = buildCard(input, {
 				templates,
 				kinds,
-				schemas,
+				validation,
 				usedIds,
 				cards,
 				now: now(),
@@ -1497,7 +1547,7 @@ export function createTaskboard(options: TaskboardOptions): Taskboard {
 			let sections: Record<string, CardSection> = { ...existing.sections };
 			if (patch.content !== undefined) {
 				// TODO(审查): 空模板时 `sections = {}` 后只遍历 template.sections（0 个）⇒ 已验证内容被整段抹掉却返回 ok；按 create.ts 的空模板分支补映射，可直接改（需补测试）。
-				const validated = schemas.validate(existing.template.ref, patch.content);
+				const validated = validation.validate(existing.template.ref, patch.content);
 				if (!validated.ok) return validated;
 				sections = {};
 				const template = templates.get(existing.template.ref);
@@ -1563,7 +1613,7 @@ export function createTaskboard(options: TaskboardOptions): Taskboard {
 			}
 
 			/* ── 4. 整份内容重新过模板校验（替换语义下这是唯一的安全网） ── */
-			const validated = schemas.validate(existing.template.ref, replaced.next);
+			const validated = validation.validate(existing.template.ref, replaced.next);
 			if (!validated.ok) return validated;
 
 			const sections: Record<string, CardSection> = {};
@@ -1787,6 +1837,16 @@ export function createTaskboard(options: TaskboardOptions): Taskboard {
 		actions() {
 			return actions;
 		},
+
+		/**
+		 * 本实例**正在用**的校验端口（注入的或 core 默认的）。
+		 *
+		 * 宿主行（`@taskboard/dsh-core`）把它 `provide(SERVICES.validation, …)` 出去。
+		 * 返回同一份对象 ⇒ 别的行不必各自造缓存、各自订阅两个注册表。
+		 */
+		validation() {
+			return validation;
+		},
 		listTemplates() {
 			return templates.summaries();
 		},
@@ -1812,7 +1872,7 @@ export function createTaskboard(options: TaskboardOptions): Taskboard {
 		},
 
 		async close() {
-			schemas.stop();
+			stopValidation?.();
 			await store.close();
 		},
 	};
@@ -1875,6 +1935,17 @@ export {
 } from './search.ts';
 
 export type { CardStore } from './ports.ts';
+
+/*
+ * ── 校验端口（issue #6 第 3 项 / 讨论 #8 §5） ──
+ *
+ * 端口**形状**在 `@taskboard/contracts`（`ValidationPort`，零依赖）；
+ * 这里是 core 的具体化：模板定义用 `TemplateDef`、失败用 protocol 的 `Failure`。
+ * 换实现只要给 `createTaskboard({ validation })` 传一个满足端口的对象 ——
+ * **不拆包**，因为现在只有一个实现，拆包换不来可替换性（那是端口给的）。
+ */
+export { createDefaultValidation, type DefaultValidation } from './validation.ts';
+export type { TaskboardValidation } from './validation.ts';
 
 export type {
 	Card,
