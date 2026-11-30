@@ -140,7 +140,9 @@ describe('findWorkspace', () => {
 });
 
 describe('templateLabelOf', () => {
-	const templates = [{ ref: 'userNeed', displayName: '用户任务', kind: 'goal', domain: '核心' }];
+	const templates = [
+		{ ref: 'userNeed', displayName: '用户任务', kind: 'goal', domain: '核心', codePrefix: '' },
+	];
 
 	it('找到时用显示名', () => {
 		assert.equal(templateLabelOf(templates, 'userNeed'), '用户任务');

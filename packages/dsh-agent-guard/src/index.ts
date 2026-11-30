@@ -63,6 +63,7 @@
  * ────────────────────────────────────────────────────────────────────────────────────────────
  */
 
+import { SERVICES } from '@taskboard/contracts';
 import type { Taskboard } from '@taskboard/core';
 
 import { handleToolsRequest, type ConnectionLike, type IncomingLike, type OutgoingLike } from './http.ts';
@@ -90,7 +91,7 @@ export const name = 'taskboard3-agent-guard';
  *   而是 `apply` 里第一次读 `ctx.<服务>` 时才抛 `cannot get property … without inject`，
  *   症状是 profile 启动报 `dsh: warning: 1 entry did not activate`。
  */
-export const inject = ['taskboard3Core', 'taskboard3Store', 'tools'] as const;
+export const inject = [SERVICES.core, SERVICES.store, 'tools'] as const;
 
 /** 本插件行的配置（暂无）。 */
 // TODO(审查): Config 为空，而 tool-inventory 的 TTL（10s / 1s）是硬编码；DSH 实践建议可调值进 Config
@@ -98,8 +99,8 @@ export const inject = ['taskboard3Core', 'taskboard3Store', 'tools'] as const;
 //   需用户决定：是否把 TTL 暴露成配置项。
 export interface Config {}
 
-/** 本包 provide 给别的行用的服务名。 */
-export const AGENT_GUARD_SERVICE = 'taskboard3AgentGuard' as const;
+/** 本包 provide 给别的行用的服务名（真值在 `@taskboard/contracts`）。 */
+export const AGENT_GUARD_SERVICE = SERVICES.agentGuard;
 
 /** `AGENT_GUARD_SERVICE` 的形状。 */
 export interface AgentGuardService {

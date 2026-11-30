@@ -1,32 +1,18 @@
 /**
- * 本包自己的数据形状（**不依赖 core / 不依赖 dsh-client**）。
+ * 本包用到的 wire 形状 —— 全部从 `@taskboard/contracts` re-export。
  *
- * 与 `@taskboard/dsh-client/src/types.ts` 同一理由：浏览器包不 import core
- * （会把 `node:sqlite` 拖进 bundle）。这里只声明权限面用到的字段 ——
- * `TemplateSummary` 与信封形状是**逐字对应**的 wire 契约子集。
+ * ## 为什么不再手抄
+ *
+ * 以前这里复制了 `TemplateSummary` 与信封两个形状（「浏览器包不 import core」的
+ * 同一理由），但它们都是**跨 HTTP 边界**的 DTO ⇒ 真值在契约包，手抄一份就是
+ * 第二份真值（已真实漂移过 `HistoryEntry.actor` / `TemplateSummary.codePrefix`）。
+ *
+ * 旧导入路径（`./types.ts`）保持不变，`wire.ts` 不用改。
  */
 
-/** 模板摘要（模板授权页用；字段与 `@taskboard/dsh-client` 的同名类型一致）。 */
-export interface TemplateSummary {
-	readonly ref: string;
-	readonly displayName: string;
-	readonly kind: string;
-	readonly domain: string;
-}
-
-/** 失败信封。 */
-export interface FailEnvelope {
-	readonly ok: false;
-	readonly code: string;
-	readonly message: string;
-	readonly issues?: readonly { readonly path: string; readonly message: string }[];
-}
-
-/** 成功信封。 */
-export interface OkEnvelope<T> {
-	readonly ok: true;
-	readonly data: T;
-}
-
-/** 服务端返回的两种信封。 */
-export type Envelope<T> = OkEnvelope<T> | FailEnvelope;
+export type {
+	Envelope,
+	FailEnvelope,
+	OkEnvelope,
+	TemplateSummary,
+} from '@taskboard/contracts';

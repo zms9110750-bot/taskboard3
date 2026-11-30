@@ -67,6 +67,8 @@
  * · 本行不 `provide` 任何服务（没有对外面），也没有浏览器半。
  */
 
+import { SERVICES } from '@taskboard/contracts';
+
 import type { LoopCard } from './pure/loop-judgment.ts';
 import { unreadDigestOf, workDigestOf } from './pure/loop-judgment.ts';
 
@@ -84,7 +86,7 @@ export const name = 'taskboard3-agent-loop';
  *   `dsh: warning: 1 entry did not activate`（AGENTS §3.10 的教训）。
  *   `agents` **不列** —— 它是可选的、可能晚到的服务，只能惰性 `get`。
  */
-export const inject = ['taskboard3Core', 'taskboard3Bus'] as const;
+export const inject = [SERVICES.core, SERVICES.bus] as const;
 
 /** 泵默认开（`pump: false` 才是关）。 */
 export const DEFAULT_PUMP = true;

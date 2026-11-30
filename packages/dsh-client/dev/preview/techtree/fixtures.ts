@@ -36,17 +36,17 @@ import type { Card, TemplateSummary } from '../../../src/types.ts';
 
 /** 预览里用到的模板摘要。 */
 export const TEMPLATES: readonly TemplateSummary[] = Object.freeze([
-	{ ref: 'userNeed', displayName: '用户任务', kind: 'goal', domain: '核心' },
-	{ ref: 'decision', displayName: '决策', kind: 'design', domain: '核心' },
-	{ ref: 'architecture', displayName: '技术架构', kind: 'design', domain: '代码' },
-	{ ref: 'interfaceUi', displayName: '接口界面', kind: 'design', domain: '代码' },
-	{ ref: 'research', displayName: '调研', kind: 'work', domain: '核心' },
-	{ ref: 'demo', displayName: '演示', kind: 'work', domain: '核心' },
-	{ ref: 'verify', displayName: '校验', kind: 'work', domain: '核心' },
-	{ ref: 'writeCode', displayName: '编写代码', kind: 'work', domain: '代码' },
-	{ ref: 'writeTests', displayName: '编写测试', kind: 'goal', domain: '代码' },
-	{ ref: 'delivery', displayName: '交付', kind: 'record', domain: '核心' },
-	{ ref: 'blocker', displayName: '阻碍', kind: 'record', domain: '核心' },
+	{ ref: 'userNeed', displayName: '用户任务', kind: 'goal', domain: '核心', codePrefix: '' },
+	{ ref: 'decision', displayName: '决策', kind: 'design', domain: '核心', codePrefix: '' },
+	{ ref: 'architecture', displayName: '技术架构', kind: 'design', domain: '代码', codePrefix: '' },
+	{ ref: 'interfaceUi', displayName: '接口界面', kind: 'design', domain: '代码', codePrefix: '' },
+	{ ref: 'research', displayName: '调研', kind: 'work', domain: '核心', codePrefix: '' },
+	{ ref: 'demo', displayName: '演示', kind: 'work', domain: '核心', codePrefix: '' },
+	{ ref: 'verify', displayName: '校验', kind: 'work', domain: '核心', codePrefix: '' },
+	{ ref: 'writeCode', displayName: '编写代码', kind: 'work', domain: '代码', codePrefix: '' },
+	{ ref: 'writeTests', displayName: '编写测试', kind: 'goal', domain: '代码', codePrefix: '' },
+	{ ref: 'delivery', displayName: '交付', kind: 'record', domain: '核心', codePrefix: '' },
+	{ ref: 'blocker', displayName: '阻碍', kind: 'record', domain: '核心', codePrefix: '' },
 ]);
 
 /** 类别中文名 —— 客户端没有 `/api/kinds`，产品里由调用方注入（设计图上的那四个词）。 */
@@ -83,7 +83,7 @@ export function at(month: number, day: number, hour: number, minute: number): nu
 	return new Date(2026, month - 1, day, hour, minute, 0, 0).getTime();
 }
 
-/** 一条历史（多带一个 `actor` —— `types.ts` 的 `HistoryEntry` 没声明它，但 core 会写）。 */
+/** 一条历史（带 `actor` —— wire 的 `HistoryEntry` 与 core 同键，见 `@taskboard/contracts`）。 */
 interface PreviewHistory {
 	readonly at: number;
 	readonly action: string;

@@ -70,6 +70,7 @@
  * TODO(审查): [本文件头部两节] 「三件事，不多做」与「为什么 `defineTool` 只出现在 `tools.ts`」仍写「`src/tools.ts` 用 defineTool」「编译期用 `src/dsh-tools.d.ts` 垫片」——**两个文件都不存在**（AGENTS 3.10：引用要能被找到）。可直接改。
  */
 
+import { SERVICES } from '@taskboard/contracts';
 import type { Bus, Taskboard } from '@taskboard/core';
 
 import { registerCommands } from './commands.ts';
@@ -86,16 +87,16 @@ export const name = 'taskboard3';
  * ⚠ **声明依赖，不替用户装配。** 六个服务缺任何一个 ⇒ 本插件不激活。
  *   用户会看到「任务板没出现」，然后去补那一行 —— 这是正确的失败方式。
  */
-// TODO(审查): [⑤] 三个服务名是**硬编码字符串**，而 `@taskboard/dsh-core` 已公开导出服务名常量（CORE_SERVICE / BUS_SERVICE / DEFAULT_WORKSPACE_SERVICE）
-//   ⇒ 字符串漂移时 inject 静默失配、插件静默不激活。需 lead 给出常量与字符串的确切对应后可直接改；`taskboard3AgentGuard` 若有常量同理。
+// 任务板侧的服务名真值在 `@taskboard/contracts`（`SERVICES.*`）；`webServer` / `connection` /
+// `commands` 是 DSH 宿主的服务，名字由宿主定义，不归契约包。
 export const inject = [
 	'webServer',
 	'connection',
 	'commands',
-	'taskboard3Core',
-	'taskboard3Bus',
+	SERVICES.core,
+	SERVICES.bus,
 	/* agent 侧档位的存储端口（那套权限不归 core，见 @taskboard/dsh-tools）。 */
-	'taskboard3Store',
+	SERVICES.store,
 ];
 
 /**
@@ -226,7 +227,7 @@ export function apply(ctx: ApplyContext, config: Config = {}): void {
 	//   ⇒ 两个包唯一边界恰好没测。可直接改：补一条 apply 级测试（本次禁止改测试）。
 	const guardService =
 		typeof ctx.get === 'function'
-			? (ctx.get('taskboard3AgentGuard') as
+			? (ctx.get(SERVICES.agentGuard) as
 					| { handleTools: (connection: ConnectionLike, req: IncomingLike, res: OutgoingLike) => boolean }
 					| undefined)
 			: undefined;

@@ -108,10 +108,8 @@ const SECTIONS: Readonly<Record<string, CardSection>> = {
 	unregistered: { label: '未注册的动作', payload: { $type: 'kanban-board', columns: 3 } },
 };
 
-/** ⚠ `HistoryEntry` 类型里没 `actor`（v3 早期），但运行时 core 会带 —— 用宽类型造夹具。 */
-type WideHistory = HistoryEntry & { readonly actor?: 'ai' | 'user' };
-
-function history(...items: readonly WideHistory[]): readonly HistoryEntry[] {
+/** 历史夹具：wire 的 `HistoryEntry` 现在带 `actor`（与 core 同键），直接用。 */
+function history(...items: readonly HistoryEntry[]): readonly HistoryEntry[] {
 	return items;
 }
 

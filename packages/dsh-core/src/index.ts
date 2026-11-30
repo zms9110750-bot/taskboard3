@@ -56,6 +56,7 @@
  *    也无 node API 使用者。可直接改：tsBuildInfoFile 移到包根、删掉 `"types": ["node"]`（若 base 已提供）。
  */
 
+import { SERVICES } from '@taskboard/contracts';
 import { createBus, createTaskboard, type Bus, type CardStore, type Taskboard } from '@taskboard/core';
 
 /** Cordis 插件名。 */
@@ -67,7 +68,7 @@ export const name = 'taskboard3-core';
  * `taskboard3Store` 由 `@taskboard/store`（或用户自己的替换品）提供。
  * 缺它 ⇒ 本行不激活 ⇒ 依赖本行的其余行也不激活。
  */
-export const inject = ['taskboard3Store'] as const;
+export const inject = [SERVICES.store] as const;
 
 /*
  * TODO(审查) 空 interface 是 TS 类型，编译后擦除；Cordis 只校验 `runtime.Config` 这个 standard-schema
@@ -78,19 +79,19 @@ export const inject = ['taskboard3Store'] as const;
  */
 
 /*
- * TODO(审查) CORE_SERVICE / DEFAULT_WORKSPACE_SERVICE / BUS_SERVICE 三个导出无外部使用者
- *   （其它插件行硬编码 'taskboard3Core' 等字符串，lead 已确认）；改名会让消费方 inject 解析不到并静默不激活（无报错）。
- *   可直接改：让消费方 import 这些常量（inject 接受运行期字符串），或改回不导出；跨包需一起改。
+ * 服务名的真值在 `@taskboard/contracts`（`SERVICES.*`）。这几个导出保留下来是因为
+ * 本包测试与 README 按名字引用它们；**新代码请直接用 `SERVICES`**。
  */
 /** 提供的核心实例服务名。其余插件行 `inject` 它。 */
-export const CORE_SERVICE = 'taskboard3Core' as const;
+export const CORE_SERVICE = SERVICES.core;
 
 /*
- * TODO(审查) 服务名以 `...Id` 结尾，但服务值是 `() => Promise<string>` 函数（见 `ctx.provide(DEFAULT_WORKSPACE_SERVICE, defaultWorkspaceId)`），
- *   消费方容易当成字符串直接拼。可直接改：重命名为 taskboard3ResolveDefaultWorkspace；跨包需一起改。
+ * ⚠ 服务名以 `...Id` 结尾，但服务值是 `() => Promise<string>` 函数（见 `ctx.provide(DEFAULT_WORKSPACE_SERVICE, defaultWorkspaceId)`），
+ *   消费方容易当成字符串直接拼。契约包同时登记了语义名称 `taskboard3ResolveDefaultWorkspace`；
+ *   真要改名是一次**协议变更**（provide 与 inject 两侧一起改），不属于本次契约包范围。
  */
 /** 提供的默认空间策略服务名。 */
-export const DEFAULT_WORKSPACE_SERVICE = 'taskboard3DefaultWorkspaceId' as const;
+export const DEFAULT_WORKSPACE_SERVICE = SERVICES.defaultWorkspaceId;
 
 /**
  * 提供的模板贡献面服务名（用户 2026-11-27 裁定：模板提供者是 DI 对象）。
@@ -99,7 +100,7 @@ export const DEFAULT_WORKSPACE_SERVICE = 'taskboard3DefaultWorkspaceId' as const
  * `templates`（#15）、`kinds` / `domains`（#13）。「后人依赖前人」走
  * Cordis 的 inject 等待，不靠 patch 行序。
  */
-export const TEMPLATES_SERVICE = 'taskboard3Templates' as const;
+export const TEMPLATES_SERVICE = SERVICES.templates;
 
 /**
  * 提供的广播总线服务名。
@@ -109,7 +110,7 @@ export const TEMPLATES_SERVICE = 'taskboard3Templates' as const;
  *   拆脚手架时删：本常量 + 本段的 `createBus()` + `createTaskboard({ bus })`
  *   + dsh 侧的 `createSseHub` 与 `GET /api/events`。
  */
-export const BUS_SERVICE = 'taskboard3Bus' as const;
+export const BUS_SERVICE = SERVICES.bus;
 
 /*
  * TODO(审查) 手写垫片只单向声明，没有与真实 Cordis `Context` 做过任何编译期核对；`ctx` 由 loader 动态

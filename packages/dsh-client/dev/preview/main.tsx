@@ -42,8 +42,8 @@ const mkCard = (o: Partial<Card> & { id: string; title: string }): Card => ({
 	createdAt: at(17, 9),
 	adoptedAt: null,
 	history: [
-		{ at: at(17, 9), action: 'create' },
-		{ at: at(17, 14), action: 'transition' },
+		{ at: at(17, 9), action: 'create', actor: 'user' },
+		{ at: at(17, 14), action: 'transition', actor: 'user' },
 	],
 	deleted: false,
 	holders: [],

@@ -158,6 +158,7 @@ export function templatesOf(raw: unknown): readonly TemplateSummary[] {
 		const displayName = record['displayName'];
 		const kind = record['kind'];
 		const domain = record['domain'];
+		const codePrefix = record['codePrefix'];
 		if (
 			typeof ref !== 'string' ||
 			typeof displayName !== 'string' ||
@@ -166,7 +167,8 @@ export function templatesOf(raw: unknown): readonly TemplateSummary[] {
 		) {
 			continue;
 		}
-		out.push({ ref, displayName, kind, domain });
+		/* 老服务端可能没有 `codePrefix` ⇒ 回落空串（编号字母段，`''` 合法）。 */
+		out.push({ ref, displayName, kind, domain, codePrefix: typeof codePrefix === 'string' ? codePrefix : '' });
 	}
 	return out;
 }

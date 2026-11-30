@@ -507,11 +507,11 @@ export function historyTableOf(
 /**
  * 本文件认识的历史条目形状。
  *
- * ⚠ `src/types.ts` 的 `HistoryEntry` **没有 `actor` 字段**（那一版是 v3 早期写的），
- *   而 core 的 `HistoryEntry`（`packages/core/src/card.ts:92`）**有**
- *   —— 这是客户端「结构子集」类型的正常缺口，不是 bug：多给的字段运行时就在，
- *   只是类型没声明。所以这里从**宽**读 `unknown`，运行时再窄化。
- *   （不去改 `src/types.ts`：那不是本组件的写作用域。）
+ * wire 的 `HistoryEntry`（`@taskboard/contracts`）现在**带 `actor`**（与 core 同键），
+ * 但运行时不能信类型：老服务端 / 脏数据可能没有它、或给别的值。所以这里仍按**宽**读
+ * `unknown`，运行时再窄化（`actorOf` 对未知值返回 `'unknown'`，不假装是用户）。
+ *
+ * ⚠ 这也让本组件能直接吃 `@taskboard/dsh` 测试里的「老形状」夹具（`{ at, action }`）。
  */
 export interface HistoryEntryLike {
 	readonly at: number;

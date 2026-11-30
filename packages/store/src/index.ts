@@ -69,6 +69,7 @@
 import { resolve } from 'node:path';
 
 import type { Context } from '@deepseek-ai/cordis';
+import { SERVICES } from '@taskboard/contracts';
 import type { CardStore } from '@taskboard/core';
 import { createSqliteStore } from '@taskboard/io';
 
@@ -103,11 +104,14 @@ export interface Config {
 /** 本插件用到的宿主上下文面（Cordis 的 `Context` 结构上满足它）。 */
 export type ApplyContext = Pick<Context, 'provide' | 'effect'>;
 
-// TODO(审查): 外部无人 import STORE_SERVICE（dsh-core 硬编码 'taskboard3Store'，lead 确认），只有本包测试用；
-// 两个真相改字符串不会编译失败，只会让上层安静不激活。可直接改：常量挪到 core/ports.ts 供两边共用。
+/*
+ * 名字的真值在 `@taskboard/contracts`（`SERVICES.store`）—— 消费方（`dsh-core` /
+ * `dsh` / `dsh-agent-guard`）也引用同一个常量，改名会一起变。
+ * 本导出保留给本包测试与已有的 import 路径（旧消费者不必改）。
+ */
 
 /** 提供的存储服务名。换实现必须提供同名服务。 */
-export const STORE_SERVICE = 'taskboard3Store' as const;
+export const STORE_SERVICE = SERVICES.store;
 
 /**
  * 装一行：造实现，登记关库副作用，再 provide。
