@@ -14,7 +14,8 @@
  *
  * ## ⚠ 这个测试**不 import `init-renderers.ts`**
  *
- * 因为那个文件 import 了 `.tsx`（`builtin-renderers.tsx`）⇒ Node 加载不了 JSX。
+ * 因为那个文件 import 了 `.tsx`（`renderers/content/registry.ts` 拉进三个实现）
+ * ⇒ Node 加载不了 JSX。
  *
  * ⇒ 这里**模拟**同样的注册序列（三个 key + 封盘），断言注册表的可观测行为。
  *   真正的 `initRenderers()` 由 `tsc -b` 保证类型正确，由 CDP / 预览页保证运行时正确。
@@ -22,9 +23,8 @@
  * ⚠ **这是真实的局限，不是偷懒。** `node --test` 在 v24 里能剥离类型，
  *   但不能转译 JSX。要测包装组件本身，需要 vitest + 转换器 —— 那要引依赖。
  *
- * 将来组件拆干净（`Section` 拆成 Shell + 三种 Content，且 Content 是纯函数）之后，
- * 可以把「按 kind 选组件」那段纯逻辑抽出来再测。现在抽不出来 ——
- * 选组件的逻辑写在 JSX 里。
+ * 将来如果有纯 `.ts` 的「按 kind 选实现」函数，可以搬出来直接测；
+ * 现在那条映射在 `renderers/content/registry.ts`（import .tsx）里。
  */
 
 import assert from 'node:assert/strict';
@@ -37,12 +37,12 @@ import {
 	registeredTypes,
 	rendererOf,
 	sealRegistry,
-	type RendererComponent,
+	type RegisteredRenderer,
 } from '../src/render-registry.ts';
 
-/** 假渲染器（真组件是 `.tsx`，Node 加载不了）。 */
-function fake(): RendererComponent {
-	return () => null;
+/** 假渲染器（真组件是 `.tsx`，Node 加载不了）。`freeze` 是必填阶段。 */
+function fake(): RegisteredRenderer {
+	return { freeze: () => null };
 }
 
 /**

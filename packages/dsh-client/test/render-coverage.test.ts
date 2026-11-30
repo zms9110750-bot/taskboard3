@@ -59,7 +59,7 @@ import {
 	__resetRegistryForTest,
 	registerRenderer,
 	registeredTypes,
-	type RendererComponent,
+	type RegisteredRenderer,
 } from '../src/render-registry.ts';
 import { BUILTIN_TYPES } from '../src/renderers/builtin-types.ts';
 
@@ -88,9 +88,9 @@ function realTaskboard(): Taskboard {
 	return taskboard;
 }
 
-/** 假渲染器（真组件是 `.tsx`，Node 加载不了）。 */
-function fake(): RendererComponent {
-	return () => null;
+/** 假渲染器（真组件是 `.tsx`，Node 加载不了）。`freeze` 是必填阶段。 */
+function fake(): RegisteredRenderer {
+	return { freeze: () => null };
 }
 
 /**
