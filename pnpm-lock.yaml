@@ -21,6 +21,9 @@ importers:
 
   packages/core:
     dependencies:
+      '@taskboard/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@taskboard/protocol':
         specifier: workspace:*
         version: link:../protocol
@@ -58,9 +61,9 @@ importers:
       '@deepseek-ai/dsh-tools':
         specifier: 0.2.1-rc.5
         version: 0.2.1-rc.5(16852a7dac5cf0f2267aa6fd9d3c15fb)
-      '@taskboard/io':
+      '@taskboard/store':
         specifier: workspace:*
-        version: link:../io
+        version: link:../store
 
   packages/dsh-agent-guard:
     dependencies:
@@ -83,9 +86,9 @@ importers:
       '@deepseek-ai/dsh-tools':
         specifier: 0.2.1-rc.5
         version: 0.2.1-rc.5(838c99649576d6611fa9994cb21a266c)
-      '@taskboard/io':
+      '@taskboard/store':
         specifier: workspace:*
-        version: link:../io
+        version: link:../store
 
   packages/dsh-agent-loop:
     dependencies:
@@ -111,9 +114,9 @@ importers:
       '@taskboard/core':
         specifier: workspace:*
         version: link:../core
-      '@taskboard/io':
+      '@taskboard/store':
         specifier: workspace:*
-        version: link:../io
+        version: link:../store
       '@taskboard/tools':
         specifier: workspace:*
         version: link:../tools
@@ -148,9 +151,9 @@ importers:
         specifier: workspace:*
         version: link:../protocol
     devDependencies:
-      '@taskboard/io':
+      '@taskboard/store':
         specifier: workspace:*
-        version: link:../io
+        version: link:../store
 
   packages/dsh-permissions:
     dependencies:
@@ -201,15 +204,9 @@ importers:
       '@deepseek-ai/dsh-tools':
         specifier: 0.2.1-rc.5
         version: 0.2.1-rc.5(838c99649576d6611fa9994cb21a266c)
-      '@taskboard/io':
+      '@taskboard/store':
         specifier: workspace:*
-        version: link:../io
-
-  packages/io:
-    dependencies:
-      '@taskboard/core':
-        specifier: workspace:*
-        version: link:../core
+        version: link:../store
 
   packages/protocol: {}
 
@@ -221,9 +218,6 @@ importers:
       '@taskboard/core':
         specifier: workspace:*
         version: link:../core
-      '@taskboard/io':
-        specifier: workspace:*
-        version: link:../io
 
   packages/tools:
     dependencies:

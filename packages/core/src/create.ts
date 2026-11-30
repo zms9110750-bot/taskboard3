@@ -31,10 +31,10 @@ import { DRAFT, ErrorCode, LINK_KINDS, failure, isLinkKindId } from '@taskboard/
 import type { Card, CardSection, HistoryEntry, Relations, TemplateRef } from './card.ts';
 import { UNREAD_NONE, unreadAfter } from './card.ts';
 import { nextId, prefixOf } from './ids.ts';
-import type { ContentSchemaCache } from './template/schema.ts';
 import type { KindRegistry } from './template/kinds.ts';
 import type { TemplateRegistry } from './template/registry.ts';
 import type { TemplateDef } from './template/types.ts';
+import type { TaskboardValidation } from './validation.ts';
 
 /** 建卡来源。 */
 export type CreateOrigin = 'panel' | 'derive' | 'fork' | 'import';
@@ -105,7 +105,13 @@ export interface CreateInput {
 export interface CreateDeps {
 	readonly templates: TemplateRegistry;
 	readonly kinds: KindRegistry;
-	readonly schemas: ContentSchemaCache;
+	/**
+	 * 校验端口（`@taskboard/contracts` 的 `ValidationPort`，core 侧类型见 `validation.ts`）。
+	 *
+	 * 以前这里直接要 `ContentSchemaCache` —— 那让「校验」与「core 的某个具体类」绑死。
+	 * 端口化之后建卡只认 `validate()`，换实现不用改建卡逻辑（issue #6 第 3 项）。
+	 */
+	readonly validation: TaskboardValidation;
 	/** 该空间全部已用编号（含墓碑）。 */
 	readonly usedIds: readonly string[];
 	/** 该空间全部卡（用于关系目标校验）。 */
@@ -169,7 +175,7 @@ export function buildCard(input: CreateInput, deps: CreateDeps): CreateResult {
 	if (!contentCheck.ok) return contentCheck.failure;
 
 	/* 只把「模板认识的 key」交给 schema 校验（未知 key 已在上面分流）。 */
-	const validated = deps.schemas.validate(input.templateRef, contentCheck.content);
+	const validated = deps.validation.validate(input.templateRef, contentCheck.content);
 	if (!validated.ok) return validated;
 
 	/* ── 4. 关系目标校验 ── */

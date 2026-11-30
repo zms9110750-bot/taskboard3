@@ -27,7 +27,7 @@
     "@taskboard/protocol": "workspace:*"
   },
   "devDependencies": {
-    "@taskboard/io": "workspace:*"
+    "@taskboard/store": "workspace:*"
   },
   "engines": {
     "node": ">=22.13.0"

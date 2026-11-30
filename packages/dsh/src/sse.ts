@@ -25,12 +25,28 @@
  * ⇒ 本文件刻意只做四件事：**订阅、写帧、退订、清理**。不解析消息内容
  *   （收到什么都原样转发），不做重连，不做断点续传，不做压缩。
  *
- * ## 消息类型直接用 core 的 `TaskboardMessage`
+ * ## 消息类型来自契约包（不是 core，也不是本文件）
  *
- * core 已 `export { createBus, type Bus, type TaskboardMessage }`（`8786ac7`），
- * ⇒ 本文件**不另写一份消息类型**。那是「第二处真值」：
- * 原来放宽成 `type: string` 会诱使人在这里按 `type` 分支处理，
- * 而 `bus.ts` 明确禁止「消费方解析细节」。
+ * `TaskboardMessage` 的**唯一真值**在 `@taskboard/contracts`（`message.ts`，
+ * `2026-11-30` 从 `core/src/bus.ts` 迁过去，issue #6 第 4 项）。本文件只 import 类型，
+ * 不另写一份 —— 那是「第二处真值」：原来放宽成 `type: string` 会诱使人在这里按
+ * `type` 分支处理，而 `bus.ts` 明确禁止「消费方解析细节」。
+ *
+ * ## 本簇边界（讨论 #8 §5）
+ *
+ * **消息类型属契约、总线属卡层、SSE 属传输层** —— 三者**不要**合并回一个「消息包」：
+ *
+ * ```
+ * @taskboard/contracts   TaskboardMessage（形状，零依赖）
+ *         ↑ 只 import 类型
+ * core/src/bus.ts        Bus / createBus（卡层的通知）
+ *         ↑ 订阅
+ * dsh（本文件）           SseHub / SseHello / SseBusFrame（传输层，宿主 = Node response）
+ * ```
+ *
+ * ⇒ 本文件**只做传输**：订阅、写帧、退订、清理。`SseHub` 这类传输层类型留在 dsh，
+ *   因为它们的生命周期和 `res` / 连接绑定，与「消息长什么样」无关。
+ *   讨论 #8 拒绝的是把这三簇合成一个包 —— 那会让「只要类型」的消费方也被拖进宿主依赖。
  *
  * ## 一条连接 = 一个订阅（不是共享订阅）
  *
@@ -42,7 +58,8 @@
  * 就证明不了「有没有泄漏」。
  */
 
-import type { Bus, Card, TaskboardMessage } from '@taskboard/core';
+import type { TaskboardMessage } from '@taskboard/contracts';
+import type { Bus } from '@taskboard/core';
 
 import type { IncomingLike, OutgoingLike } from './types.ts';
 

@@ -25,10 +25,18 @@
  * ```
  * core/src/ports.ts        CardStore 接口（纯声明，零 node: import）
  *    ↑
- *    └── @taskboard/io     本包：SQLite 实现（真 IO 都在这里）
+ *    └── @taskboard/store  本包：SQLite 实现（真 IO 都在这里）
  * ```
  *
- * **依赖方向单向**：`io` → `core`。core 不认识 io。
+ * **依赖方向单向**：`store` → `core`。core 不认识 store。
+ *
+ * ### 2026-11-30：实现从独立包 `io` 并入本包（issue #6 第 2 项）
+ *
+ * 讨论 #8 第 5 节裁定：持久化（D 簇）与装配（E 簇）**行为上是两簇**，
+ * 但「只有一个实现、一个消费者」⇒ **接受合并**为打包便利。
+ * ⚠ 合并只是打包，**别把两簇行为混成一簇**：本文件（实现，D）与
+ * `index.ts`（插件行 / provide，E）各自保持原来的边界与测试。
+ * 源文件逐字迁移，schema 版本、库文件名、错误文案均未变。
  *
  * ## 为什么是 `node:sqlite`
  *
@@ -123,7 +131,7 @@ function configureDatabase(db: DatabaseSync, file: string): void {
 	if (userVersion > SCHEMA_VERSION) {
 		throw new Error(
 			`[taskboard3] ${file} 的 schema 版本是 ${String(userVersion)}，` +
-				`本程序只支持到 ${String(SCHEMA_VERSION)}；请升级 @taskboard/io，不要用旧版打开新库。`,
+				`本程序只支持到 ${String(SCHEMA_VERSION)}；请升级 @taskboard/store，不要用旧版打开新库。`,
 		);
 	}
 

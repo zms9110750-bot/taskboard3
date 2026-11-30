@@ -29,7 +29,7 @@
 // TODO(审查): 本文件 TODO 中标注的行号以 2026-11-25 加注释前的源码为基线（注释本身会移动行号），按用例名/符号定位。
 // TODO(审查): 缺的用例：toolsForHost 过滤、用真 defineTool 编译一遍 9 个 schema（现在全程假 defineTool，DSH 校验从没跑到）。
 import assert from 'node:assert/strict';
-import { createSqliteStore } from '@taskboard/io';
+import { createSqliteStore } from '@taskboard/store';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';

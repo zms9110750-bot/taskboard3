@@ -1,7 +1,8 @@
 /**
  * `apply()` 的行为测试 —— 本包此前零测试（TODO(审查) 记录过）。
  *
- * 覆盖四件事：provide 四个服务名、③ 模板贡献面含三个注册表、
+ * 覆盖五件事：provide 五个服务名、③ 模板贡献面含三个注册表、
+ * 校验端口（`taskboard3Validation`）就是 core 实例正在用的那一份、
  * effect 注册清理（AGENTS 规则 6：import 源码 `.ts`）。
  */
 
@@ -11,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, test } from 'node:test';
 
-import { createSqliteStore } from '@taskboard/io';
+import { createSqliteStore } from '@taskboard/store';
 
 import {
 	apply,
@@ -20,6 +21,7 @@ import {
 	CORE_SERVICE,
 	DEFAULT_WORKSPACE_SERVICE,
 	TEMPLATES_SERVICE,
+	VALIDATION_SERVICE,
 } from '../src/index.ts';
 
 /** 每个用例打开的 store（afterEach 里关掉，避免句柄泄漏）。 */
@@ -56,15 +58,46 @@ function contextOf(): Fixture {
 	return { ctx, provided, effects };
 }
 
-test('provide 四个服务名：core / bus / templates / 默认空间', () => {
+test('provide 五个服务名：core / bus / templates / validation / 默认空间', () => {
 	const { ctx, provided } = contextOf();
 	apply(ctx);
 
 	assert.deepEqual(
 		[...provided.keys()].sort(),
-		[BUS_SERVICE, CORE_SERVICE, DEFAULT_WORKSPACE_SERVICE, TEMPLATES_SERVICE].map(String).sort(),
+		[
+			BUS_SERVICE,
+			CORE_SERVICE,
+			DEFAULT_WORKSPACE_SERVICE,
+			TEMPLATES_SERVICE,
+			VALIDATION_SERVICE,
+		]
+			.map(String)
+			.sort(),
 		'服务名集合必须一致（多 provide / 少 provide 都是静默故障源）',
 	);
+});
+
+test('校验端口：provide 的就是 core 实例正在用的那一份（不是另造一个缓存）', () => {
+	const { ctx, provided } = contextOf();
+	apply(ctx);
+
+	const core = provided.get(CORE_SERVICE) as { validation(): unknown };
+	assert.ok(core !== undefined, '② 必须提供');
+
+	/*
+	 * 两个对象必须是**同一个引用**：`provide` 的值若另造一个 `ContentSchemaCache`，
+	 * 它会各自订阅注册表、各自缓存 —— 那种「第二份校验」正是端口要消灭的东西。
+	 */
+	assert.equal(
+		provided.get(VALIDATION_SERVICE),
+		core.validation(),
+		'提供的校验端口必须与 taskboard.validation() 是同一份',
+	);
+
+	/* 端口形状（`@taskboard/contracts` 的 ValidationPort）：两个方法都是函数。 */
+	const port = provided.get(VALIDATION_SERVICE) as { fromRaw?: unknown; validate?: unknown };
+	assert.equal(typeof port.fromRaw, 'function');
+	assert.equal(typeof port.validate, 'function');
 });
 
 test('③ 模板贡献面：templates / kinds / domains 三个注册表都有内置内容', () => {
