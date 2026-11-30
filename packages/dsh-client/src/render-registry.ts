@@ -7,7 +7,8 @@
  * 而 `src/client.tsx` 的 `apply()` 要在建 React 树**之前**调本文件 —— `src/` 里
  * import `dev/` 直接 `TS6059`（不在 `rootDir` 下）。
  *
- * 本文件是**纯数据结构，零组件 import**（只 import 类型），放 `src/` 没有任何代价。
+ * 本文件是**纯数据结构，零组件 import**（只 import 类型 + 一个不进 React 的纯函数），
+ * 放 `src/` 没有任何代价。
  *
  * ## 它解决什么问题
  *
@@ -49,68 +50,149 @@
 
 import type { ReactNode } from 'react';
 
-import type { CardSection } from './types.ts';
+import type { AskAction, SectionView } from './pure/section.ts';
+
+/* ══════════════════════════════════════════════════════════
+   契约：一个 action 的渲染器 = 三个生命周期的函数
+   ══════════════════════════════════════════════════════════ */
 
 /**
- * 一个 action 渲染器收到的 props。
+ * 一个 action 渲染器收到的 props —— **payload 是具体类型 `P`，不是 `unknown`**。
  *
- * ## 形状抄自 `SectionProps`，不发明新词汇
+ * ## `payload` 是「归一后的渲染 payload」，不是卡上的原始 payload
  *
- * 任务最初写的签名是 `{ payload: unknown; readonly?: boolean }`。
- * **那个签名下 `ask` 注册了也没用** —— 它拿不到 `onAnswer`，选项点不动。
+ * 卡上的 payload 是 `unknown`：core 的模板校验把 `default` **不校验**就塞进卡
+ * （`template/schema.ts` 的 `defaultsOf`），第三方模板能给出任意形状。
+ * 「任意 `unknown` 怎么画」的判决只有一处 —— `pure/section.ts` 的 `sectionViewOf()`。
+ * ⇒ 注册表把**它的结论**交给渲染器（`TextSectionView` / `MarkdownSectionView` /
+ *   `AskSectionView`）。这样每个 action 不必再解释一遍脏数据 —— 那会变成第二套真值。
  *
- * 而「发明一套通用的事件机制」（如 `emit(event, data)`）又会引入第二套词表，
- * 那正是被否掉的 AST 方案踩的坑。
+ * ## ⚠ `editable` / `interactive` 是**客户端上下文**，不是 payload 的一部分
  *
- * ⇒ 直接用 `Section` 现在就在用的这套参数：零新词汇，且已经过 90 条 CDP 断言验证。
- *
- * ## ⚠ `readonly` 是**客户端上下文**，不是 payload 的一部分
- *
- * 「用户现在在不在只读视图」由父层决定（卡状态 + 权限 + 视图模式），
- * `core` 不知道。所以它是 prop，不是 payload 字段。
+ * 「用户现在在不在可编辑期 / 能不能交互」由父层决定（卡状态 + 权限 + 视图模式），
+ * `core` 不知道。所以它们是 prop，不是 payload 字段。
  */
-// TODO(审查): `view?: unknown` 是下面所有断言的根因——builtin-renderers.tsx:56/76/97 被迫 `as never`，Section.tsx:194/202 被迫 `as unknown as`。可在本文件定义 `SectionView` 可辨识联合（text/markdown/ask），类型即可收窄；属可直接改的类型改进，但会动公共接口，需确认第三方注册契约。
-export interface RendererProps {
+export interface ContentRendererProps<P> {
+	/** 这一章的内容 —— 纯函数判完之后的渲染决定（见上面的说明）。 */
+	readonly payload: P;
 	/** 章节 id（`Card.sections` 的 key）—— 回调原样带回它。 */
 	readonly sectionId: string;
-	/** 卡上的章节（`{ label, payload }`）。`payload` 里的 `$type` 是注册键。 */
-	readonly section: CardSection;
-	/** `true` = 只读显示。省略 = 可编辑。 */
-	readonly readonly?: boolean;
-	/** 请求编辑这一章（组件**不判**该不该编辑，只上报）。 */
-	readonly onEdit?: (sectionId: string) => void;
-	/** `ask` 选项被点。`value` 是选项 label；`''`（`NO_ANSWER`）= 都不要。 */
-	readonly onAnswer?: (sectionId: string, value: string) => void;
-
-	/* ── 内容渲染需要的额外字段（2026-11-22 合并双层分发时加） ──
-	 *
-	 * 这些原本只在 Section.tsx 的 SectionContentProps 上。
-	 * 现在注册表的组件是「内容组件」（不带章节外壳），所以它们要跟着传。
-	 */
-
-	/** pure 判出来的视图（sectionViewOf(payload)）—— 内容组件不用自己再判。 */
-	readonly view?: unknown;
-	/** 生命周期相位。 */
-	readonly phase?: 'create' | 'active' | 'ended';
-	/** 内容改回（章节 id + 要合并的字段）。 */
+	/** 可编辑期（建卡 / 草稿）：能改结构（加删选项、加删问题组、改灰字）。 */
+	readonly editable: boolean;
+	/** 交互期：能填能点，但不能改结构。 */
+	readonly interactive: boolean;
+	/** 内容改回（章节 id + 要合并进 payload 的字段）。 */
 	readonly onChange?: (sectionId: string, patch: Readonly<Record<string, unknown>>) => void;
 	/** ask 作答（章节 id + 组下标 + 动作）。 */
-	readonly onAsk?: (sectionId: string, groupIndex: number, action: unknown) => void;
+	readonly onAsk?: (sectionId: string, groupIndex: number, action: AskAction) => void;
 }
 
-/** 一个 action 渲染组件。 */
-export type RendererComponent = (props: RendererProps) => ReactNode;
+/**
+ * 一个 action 的**内容渲染器** —— 三阶段做成**三个函数**，不是单组件里的 `if`。
+ *
+ * ## 为什么是三个函数（lead `2026-11-30` 裁定）
+ *
+ * `text` 的编辑期（正文框 + 可折叠的灰字区）与冻结期（一个只读框）**几乎是两套 DOM**；
+ * 写在一个组件里就是 `if (phase === 'create') … else if (phase === 'active') … else …` 三连。
+ * 拆成三个函数之后，**漏写某个阶段只有函数签名能查出来**（编译期），而不是靠 review / CDP：
+ *
+ * | 阶段 | 必填 | 谁需要 |
+ * |---|---|---|
+ * | `edit` | 否 | 能改结构的（`text` / `markdown`）；`ask` 的编辑走建卡另一条路径 |
+ * | `interact` | 否 | 能点能填的（`text` / `ask`）；`markdown` 在交互期就是只读渲染 |
+ * | `freeze` | **是** | 所有 action —— 只读展示是唯一对所有 action 都成立的阶段 |
+ *
+ * ⇒ 阶段选择在调用方（`Section`）：从本期允许的**最高阶段往下沉**
+ *   （缺 `edit` 用 `interact`，缺 `interact` 用 `freeze`），`freeze` 永远兜得住。
+ *
+ * ## 为什么注册的是「对象」而不是「函数组件」
+ *
+ * 函数组件只能表达「画什么」，表达不了「支持哪几个阶段」。
+ * 注册表拿到 `ContentRenderer<P>` 之后，「这个 action 有哪几个阶段」是**类型上的事实**，
+ * 不是三个实现各自的自觉。
+ */
+export interface ContentRenderer<P = unknown> {
+	/** 可编辑期（建卡 / 草稿）：能改结构。 */
+	readonly edit?: (props: ContentRendererProps<P>) => ReactNode;
+	/** 交互期：能填能点，但不能改结构。 */
+	readonly interact?: (props: ContentRendererProps<P>) => ReactNode;
+	/** 冻结期（终结态）：只读展示。**必填** —— 漏写就编译不过。 */
+	readonly freeze: (props: ContentRendererProps<P>) => ReactNode;
+}
 
 /**
- * type → 组件。
+ * 注册表里存的渲染器 —— payload 擦到「章节视图」这一层联合。
+ *
+ * 为什么不是 `ContentRenderer<unknown>`：`ContentRenderer<P>` 的 payload 在**参数**位置，
+ * `ContentRenderer<TextPayload>` 赋给 `ContentRenderer<unknown>` 会因逆变而报错
+ * （这不是保守，是真实的类型关系：实现只认自己的 payload）。
+ * `SectionView` 是三种 payload 的联合 ⇒ 用 `asSectionRenderer()` 逐项收窄回去。
+ */
+export type RegisteredRenderer = ContentRenderer<SectionView>;
+
+/**
+ * 把「payload 是具体类型 P 的渲染器」接到「章节视图联合」上。
+ *
+ * 注册表是 `Map<string, RegisteredRenderer>` —— 异构表天然丢 payload 类型
+ * （TypeScript 没有 existential type）。这里**不写断言**：`isMine` 是真的类型谓词，
+ * 收窄之后再交给实现；不是我的 payload ⇒ 不画（`null`）。
+ *
+ * @param isMine 这个 view 是不是我的（如 `view.kind === 'text'`）
+ * @param impl 具体 payload 类型的渲染器
+ */
+export function asSectionRenderer<P extends SectionView>(
+	isMine: (view: SectionView) => view is P,
+	impl: ContentRenderer<P>,
+): RegisteredRenderer {
+	/** 公共 props 的 payload 收窄成 P；不是我的 ⇒ `undefined`。 */
+	const mineOf = (
+		props: ContentRendererProps<SectionView>,
+	): ContentRendererProps<P> | undefined => {
+		if (!isMine(props.payload)) return undefined;
+		return { ...props, payload: props.payload };
+	};
+
+	const bind =
+		(stage: (props: ContentRendererProps<P>) => ReactNode) =>
+		(props: ContentRendererProps<SectionView>): ReactNode => {
+			const mine = mineOf(props);
+			return mine === undefined ? null : stage(mine);
+		};
+
+	return {
+		...(impl.edit === undefined ? {} : { edit: bind(impl.edit) }),
+		...(impl.interact === undefined ? {} : { interact: bind(impl.interact) }),
+		freeze: bind(impl.freeze),
+	};
+}
+
+/**
+ * type → 渲染器。
  *
  * ⚠ 用 `Map` 而不是普通对象：`$type` 来自不可信的 payload，
  * `{'__proto__': …}` 这种键在普通对象上会污染原型。`Map` 没有这个问题。
  */
-const RENDERERS = new Map<string, RendererComponent>();
+const RENDERERS = new Map<string, RegisteredRenderer>();
 
 /** 是否已封盘。封盘后 `registerRenderer` 一律抛。 */
 let sealed = false;
+
+/**
+ * 降级渲染器的 props —— 拿在手上的是**原始 payload**（还没有人认领它）。
+ *
+ * ⚠ 它**不是** `ContentRenderer`：三阶段契约的前提是「payload 已经归一」
+ *   （`sectionViewOf()` 判完）；降级块恰恰是「归一不了 / 没注册」时画的，
+ *   它要的是原始数据本身（`$type` + JSON）。
+ */
+export interface FallbackRendererProps {
+	/** 章节的原始 payload（可能是任意脏数据）。 */
+	readonly payload: unknown;
+	/** 章节 id。 */
+	readonly sectionId: string;
+}
+
+/** 降级渲染器 —— 「查不到 type」时画什么。 */
+export type FallbackRenderer = (props: FallbackRendererProps) => ReactNode;
 
 /**
  * 降级渲染器 —— 「查不到 type」时画什么。
@@ -123,10 +205,10 @@ let sealed = false;
  * ⇒ 降级不是分发器里的一个内联 if，而是**可替换的渲染器**，
  *   和普通渲染器同等待遇：能在运行时设一次、能被测试替换、封盘后不能再改。
  *
- * ⚠ `null` = 还没设。`SectionContent` 在没设时只能画个空占位，
+ * ⚠ `null` = 还没设。调用方在没设时只能画个空占位，
  *   所以 `initRenderers()` 必须设它 —— 见 `init-renderers.ts`。
  */
-let fallback: RendererComponent | null = null;
+let fallback: FallbackRenderer | null = null;
 
 /**
  * 注册一个 action 渲染器。
@@ -140,10 +222,10 @@ let fallback: RendererComponent | null = null;
  * | 重复注册 | 两个组件抢同一 type ⇒ 谁生效取决于 import 顺序 = 不可预测 |
  *
  * @param type payload 的 `$type`（如 `'text'` / `'markdown'` / `'ask'`）
- * @param Comp 渲染组件
+ * @param Comp 渲染器（三阶段对象，见 `ContentRenderer`）
  * @throws 已封盘 / type 为空白 / type 重复注册
  */
-export function registerRenderer(type: string, Comp: RendererComponent): void {
+export function registerRenderer(type: string, Comp: RegisteredRenderer): void {
 	if (sealed) {
 		throw new Error(
 			`渲染器注册表已封盘，不能再注册「${type}」。` +
@@ -180,7 +262,7 @@ export function registerRenderer(type: string, Comp: RendererComponent): void {
  * @param Comp 降级组件
  * @throws 已封盘 / 已经设过
  */
-export function setFallbackRenderer(Comp: RendererComponent): void {
+export function setFallbackRenderer(Comp: FallbackRenderer): void {
 	if (sealed) {
 		throw new Error(
 			'渲染器注册表已封盘，不能再换降级渲染器。' +
@@ -201,7 +283,7 @@ export function setFallbackRenderer(Comp: RendererComponent): void {
  *
  * @returns 降级组件；**还没设时返回 `undefined`**（调用方必须处理，否则白屏）
  */
-export function fallbackRenderer(): RendererComponent | undefined {
+export function fallbackRenderer(): FallbackRenderer | undefined {
 	return fallback ?? undefined;
 }
 
@@ -209,9 +291,9 @@ export function fallbackRenderer(): RendererComponent | undefined {
  * 查一个 type 的渲染器。
  *
  * @param type payload 的 `$type`
- * @returns 命中的组件；没注册返回 `undefined`（**不抛** —— 由调用方按 ③ 处理）
+ * @returns 命中的渲染器；没注册返回 `undefined`（**不抛** —— 由调用方按 ③ 处理）
  */
-export function rendererOf(type: string): RendererComponent | undefined {
+export function rendererOf(type: string): RegisteredRenderer | undefined {
 	return RENDERERS.get(type);
 }
 

@@ -1,18 +1,18 @@
 /**
  * 内置 action 的 **type 清单** —— 纯数据，**零 JSX、零组件 import**。
  *
- * ## 为什么单独一个文件（而不是写在 `builtin-renderers.tsx` 里）
+ * ## 为什么单独一个文件（而不是写在 `content/registry.ts` 里）
  *
  * 差集断言测试需要知道「UI 到底注册了哪几个 type」。
- * 但 `node --test` **不能转译 JSX** ⇒ 测试无法 import `builtin-renderers.tsx`，
- * 因此**不能调** `initRenderers()`。
+ * 但 `node --test` **不能转译 JSX** ⇒ 测试无法 import `content/registry.ts`
+ * （它 import 了三个 `.tsx` 实现），因此**不能调** `initRenderers()`。
  *
  * ⇒ 把「注册了哪几个 type」抽成纯数据放这里，测试只 import 这个文件 + `render-registry.ts`。
  *   两个文件都是纯 `.ts`，Node 直接跑。
  *
  * ## ⚠ 清单和组件实现是**编译期锁死**的
  *
- * `builtin-renderers.tsx` 里有一张 `Record<BuiltinType, RendererComponent>`：
+ * `content/registry.ts` 里有一张 `Record<BuiltinType, RegisteredRenderer>`：
  *
  * - 这边**加了第四个 type** ⇒ 那张表缺一个键 ⇒ **`tsc` 报错**
  * - 那边**加了第四个组件** ⇒ 键不在 `BuiltinType` 里 ⇒ **`tsc` 报错**

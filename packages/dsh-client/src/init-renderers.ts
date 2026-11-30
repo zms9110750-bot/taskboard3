@@ -8,9 +8,9 @@
  *
  * ## 它**遍历表**注册，不是手写三行
  *
- * `builtinRendererEntries()` 来自一张
- * `Record<BuiltinType, RendererComponent>` 表 —— 那张表的**键集在编译期锁死**，
- * 和 `BUILTIN_TYPES` 完全对齐（见 `builtin-types.ts` 文件头）。
+ * `builtinRendererEntries()` 来自 `renderers/content/registry.ts` 的
+ * **清单 → 实现**表 —— 那张表的键集在编译期对着 `BUILTIN_TYPES` 数键
+ * （`satisfies Record<BuiltinType, RegisteredRenderer>`），见 `builtin-types.ts` 文件头。
  *
  * ⇒ 如果这里手写 `registerRenderer('text', …)` 三行，那「表里有第四个但没注册」
  *   又能发生了。遍历表就把「清单」和「注册」变成同一件事。
@@ -36,7 +36,7 @@
  */
 
 import { isSealed, registerRenderer, sealRegistry, setFallbackRenderer } from './render-registry.ts';
-import { builtinRendererEntries } from './renderers/builtin-renderers.tsx';
+import { builtinRendererEntries } from './renderers/content/registry.ts';
 import { MissingRendererBlock } from './renderers/MissingRendererBlock.tsx';
 
 /**

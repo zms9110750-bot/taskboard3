@@ -33,11 +33,17 @@ import {
 	rendererOf,
 	sealRegistry,
 	setFallbackRenderer,
-	type RendererComponent,
+	type FallbackRenderer,
+	type RegisteredRenderer,
 } from '../src/render-registry.ts';
 
-/** 造一个假渲染器。 */
-function fake(): RendererComponent {
+/** 造一个假渲染器。`freeze` 是必填阶段。 */
+function fake(): RegisteredRenderer {
+	return { freeze: () => null };
+}
+
+/** 造一个假降级块（普通组件，不是三阶段渲染器）。 */
+function fakeFallback(): FallbackRenderer {
 	return () => null;
 }
 
@@ -58,26 +64,26 @@ describe('fallbackRenderer —— 默认没有', () => {
 
 describe('setFallbackRenderer —— 设一次', () => {
 	it('设完能查回来（同一个函数引用）', () => {
-		const Comp = fake();
+		const Comp = fakeFallback();
 		setFallbackRenderer(Comp);
 		assert.equal(fallbackRenderer(), Comp);
 	});
 
 	it('⚠ 重复设置必须抛（两个模块抢同一槽位 = 不可预测）', () => {
-		setFallbackRenderer(fake());
+		setFallbackRenderer(fakeFallback());
 		assert.throws(
 			() => {
-				setFallbackRenderer(fake());
+				setFallbackRenderer(fakeFallback());
 			},
 			/已经设过了|重复/u,
 		);
 	});
 
 	it('⚠ 抛错后原来的还在（没被覆盖）', () => {
-		const First = fake();
+		const First = fakeFallback();
 		setFallbackRenderer(First);
 		assert.throws(() => {
-			setFallbackRenderer(fake());
+			setFallbackRenderer(fakeFallback());
 		});
 		assert.equal(fallbackRenderer(), First, '第一次设的那个必须还在');
 	});
@@ -87,7 +93,7 @@ describe('setFallbackRenderer —— 设一次', () => {
 		assert.equal(isSealed(), true);
 		assert.throws(
 			() => {
-				setFallbackRenderer(fake());
+				setFallbackRenderer(fakeFallback());
 			},
 			/封盘/u,
 		);
@@ -95,7 +101,7 @@ describe('setFallbackRenderer —— 设一次', () => {
 	});
 
 	it('封盘前设过、封盘后仍能查到（封盘不擦除）', () => {
-		const Comp = fake();
+		const Comp = fakeFallback();
 		setFallbackRenderer(Comp);
 		sealRegistry();
 		assert.equal(fallbackRenderer(), Comp);
@@ -106,7 +112,7 @@ describe('fallback 和普通渲染器互不干扰', () => {
 	it('设 fallback 不影响 registeredTypes / rendererOf', () => {
 		const Text = fake();
 		registerRenderer('text', Text);
-		setFallbackRenderer(fake());
+		setFallbackRenderer(fakeFallback());
 
 		assert.equal(rendererOf('text'), Text, '普通渲染器不受影响');
 		assert.equal(rendererOf('__fallback__'), undefined, '槽位不占用 $type 命名空间');
@@ -122,10 +128,10 @@ describe('fallback 和普通渲染器互不干扰', () => {
 
 describe('__resetRegistryForTest 也清 fallback', () => {
 	it('清完 fallback 变回 undefined、且能重新设', () => {
-		setFallbackRenderer(fake());
+		setFallbackRenderer(fakeFallback());
 		__resetRegistryForTest();
 		assert.equal(fallbackRenderer(), undefined);
-		const Again = fake();
+		const Again = fakeFallback();
 		setFallbackRenderer(Again);
 		assert.equal(fallbackRenderer(), Again);
 	});

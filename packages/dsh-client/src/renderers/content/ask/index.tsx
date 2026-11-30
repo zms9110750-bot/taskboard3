@@ -1,5 +1,8 @@
 /**
- * `ask` 章节的渲染 —— 拆成 7 个小件，每个只干一件事。
+ * `ask` action 的渲染器 —— **一个 action 一个文件**（issue #73：从
+ * `renderers/AskSection.tsx` 原样迁入，只保留这一份实现）。
+ *
+ * 拆成 7 个小件，每个只干一件事。
  *
  * ## 数据流（单向，全受控）
  *
@@ -38,6 +41,18 @@
  * | `AskGroupCard` | 问题页 = Head + 若干 Row（**草稿在这里**）| group, readonly, onAsk? |
  * | `AskSection` | 章节 = 若干 GroupCard | sectionId, view, readonly, onAsk? |
  *
+ * ## 三个阶段（#74 的契约）
+ *
+ * | 阶段 | 画什么 |
+ * |---|---|
+ * | `edit` | **没有** —— 建卡期的问卷编辑是另一条路径（`create/SectionEditorAsk.tsx`），不经过本文件 |
+ * | `interact` | 可作答：能点选项、能填自填框 |
+ * | `freeze` | 只读：不画圆圈、不画输入框，「未选择」按钮消失、显示已选状态 |
+ *
+ * ⚠ 三阶段**不各写一套**：`AskSection` 本来就只靠一个 `readonly` 开关，
+ *   `interact` / `freeze` 只是把它拧到两端（`AskSectionProps` 一个字没改）。
+ *
+ *
  * ## 契约
  *
  * - `askCompose`（create）走另一条渲染路径，不经过本文件。
@@ -58,7 +73,10 @@ import {
 	type AskCustomDraft,
 	type AskGroupView,
 	type AskOptionView,
-} from '../pure/section.ts';
+	type AskSectionView,
+	type SectionView,
+} from '../../../pure/section.ts';
+import type { ContentRenderer, ContentRendererProps } from '../../../render-registry.ts';
 
 /* ══════════════════════════════════════════════════════════
    ① 标记
@@ -505,3 +523,59 @@ export function AskSection(props: AskSectionProps): ReactNode {
 		</div>
 	);
 }
+
+/* ══════════════════════════════════════════════════════════
+   ⑧ 注册表里的那个「ask 渲染器」
+   ══════════════════════════════════════════════════════════ */
+
+/** `ask` 的 payload —— `sectionViewOf()` 对 ask payload 的渲染决定。 */
+export type AskPayload = AskSectionView;
+
+/**
+ * 这个 view 是不是 ask 的。
+ *
+ * @param view 章节视图（纯函数判完的）
+ */
+export function isAskPayload(view: SectionView): view is AskPayload {
+	return view.kind === 'ask';
+}
+
+/**
+ * 交互期（进行 / 搁置 / 草稿）：能点选项、能填自填框。
+ *
+ * 「有没有作答回调」决定只读与否 —— 父层没接线时和冻结态一样，
+ * 这正是 `AskSection` 自己的判据（`!readonly && onAsk`），这里不再重复判一遍。
+ *
+ * @param props payload / sectionId / onAsk
+ */
+function AskInteract(props: ContentRendererProps<AskPayload>): ReactNode {
+	const onAsk = props.onAsk;
+	return (
+		<AskSection
+			sectionId={props.sectionId}
+			view={props.payload}
+			readonly={onAsk === undefined}
+			{...(onAsk === undefined ? {} : { onAsk })}
+		/>
+	);
+}
+
+/**
+ * 冻结期（终结态 / 父层只读）：只读展示。
+ *
+ * @param props payload / sectionId
+ */
+function AskFreeze(props: ContentRendererProps<AskPayload>): ReactNode {
+	return <AskSection sectionId={props.sectionId} view={props.payload} readonly />;
+}
+
+/**
+ * `ask` 的渲染器 —— 注册表里 `ask` 这一项。
+ *
+ * 注意**没有 `edit`**：建卡期的问卷编辑走 `create/SectionEditorAsk.tsx` 那条路径
+ * （和作答视图的语义不同，见该文件头）。阶段选择在草稿期会下沉到 `interact`。
+ */
+export const askRenderer: ContentRenderer<AskPayload> = {
+	interact: AskInteract,
+	freeze: AskFreeze,
+};
