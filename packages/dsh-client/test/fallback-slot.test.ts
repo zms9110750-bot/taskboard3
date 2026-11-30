@@ -8,15 +8,15 @@
  * ⇒ 降级走注册表（`setFallbackRenderer` / `fallbackRenderer`），
  *   和普通渲染器同等待遇：能设一次、能被替换、封盘后不能改。
  *
- * ## 和 `registerRenderer` 的差别
+ * ## 和 `registerAction` 的差别
  *
- * | | `registerRenderer` | `setFallbackRenderer` |
+ * | | `registerAction` | `setFallbackRenderer` |
  * |---|---|---|
  * | 键 | `$type` 字符串 | **没有键**（全局只有一个槽位）|
  * | 重复 | 抛「重复注册」 | 抛「已经设过了」 |
  * | 封盘后 | 抛 | 抛 |
  *
- * 为什么只有一个槽位而不是 `registerRenderer('__fallback__', …)`：
+ * 为什么只有一个槽位而不是 `registerAction('__fallback__', …)`：
  * 用 `$type` = `'__fallback__'` 会**污染 `$type` 命名空间** ——
  * 第三方注册一个真的叫 `__fallback__` 的 action 就撞了。
  * 槽位是另一种东西，给它自己的 API。
@@ -25,24 +25,31 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 
+import { sectionViewOf } from '../src/pure/section.ts';
 import {
 	__resetRegistryForTest,
+	actionOf,
 	fallbackRenderer,
 	isSealed,
-	registerRenderer,
-	rendererOf,
+	registerAction,
 	sealRegistry,
 	setFallbackRenderer,
 	type FallbackRenderer,
-	type RegisteredRenderer,
+	type RegisteredAction,
 } from '../src/render-registry.ts';
 
-/** 造一个假渲染器。`freeze` 是必填阶段。 */
-function fake(): RegisteredRenderer {
-	return { freeze: () => null };
+/** 造一个假 action（`ui` / `text` / 能力表 / 校验四样齐全）。 */
+function fake(type = 'text'): RegisteredAction {
+	return {
+		type,
+		capabilities: () => ({ editable: false, interactive: false }),
+		validate: (raw) => ({ ok: true, payload: sectionViewOf(raw) }),
+		ui: { render: () => null },
+		text: { render: () => '' },
+	};
 }
 
-/** 造一个假降级块（普通组件，不是三阶段渲染器）。 */
+/** 造一个假降级块（普通组件，不是 action 的渲染器）。 */
 function fakeFallback(): FallbackRenderer {
 	return () => null;
 }
@@ -108,20 +115,20 @@ describe('setFallbackRenderer —— 设一次', () => {
 	});
 });
 
-describe('fallback 和普通渲染器互不干扰', () => {
-	it('设 fallback 不影响 registeredTypes / rendererOf', () => {
-		const Text = fake();
-		registerRenderer('text', Text);
+describe('fallback 和普通 action 互不干扰', () => {
+	it('设 fallback 不影响 registeredTypes / actionOf', () => {
+		const Text = fake('text');
+		registerAction(Text);
 		setFallbackRenderer(fakeFallback());
 
-		assert.equal(rendererOf('text'), Text, '普通渲染器不受影响');
-		assert.equal(rendererOf('__fallback__'), undefined, '槽位不占用 $type 命名空间');
+		assert.equal(actionOf('text'), Text, '普通 action 不受影响');
+		assert.equal(actionOf('__fallback__'), undefined, '槽位不占用 $type 命名空间');
 	});
 
 	it('⚠ 特殊 type 名不撞槽位（防"用 __fallback__ 当键"的写法回潮）', () => {
-		const Comp = fake();
-		registerRenderer('__fallback__', Comp);
-		assert.equal(rendererOf('__fallback__'), Comp);
+		const Comp = fake('__fallback__');
+		registerAction(Comp);
+		assert.equal(actionOf('__fallback__'), Comp);
 		assert.equal(fallbackRenderer(), undefined, '槽位仍空 —— 它是另一种东西');
 	});
 });

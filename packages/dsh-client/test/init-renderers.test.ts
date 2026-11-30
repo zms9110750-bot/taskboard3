@@ -1,10 +1,10 @@
 /**
- * `initRenderers()` 与内置渲染器的单测。
+ * `initRenderers()` 与内置 action 的单测。
  *
  * ## 为什么这个文件只测「注册了什么」
  *
- * 三个内置渲染器是 React 组件（`.tsx`），`node --test` 加载不了 JSX。
- * 但它们**注册进去的是函数引用** —— 注册表这一侧完全可测：
+ * 三个内置 action 的 `ui` 是 React 渲染器（`.tsx`），`node --test` 加载不了 JSX。
+ * 但它们**注册进去的是普通对象** —— 注册表这一侧完全可测：
  *
  * | 测什么 | 为什么值得测 |
  * |---|---|
@@ -17,53 +17,55 @@
  * 因为那个文件 import 了 `.tsx`（`renderers/content/registry.ts` 拉进三个实现）
  * ⇒ Node 加载不了 JSX。
  *
- * ⇒ 这里**模拟**同样的注册序列（三个 key + 封盘），断言注册表的可观测行为。
+ * ⇒ 这里**模拟**同样的注册序列，断言注册表的可观测行为。清单直接 import
+ *   `renderers/builtin-types.ts`（纯数据、零 JSX）—— **不再手抄一份**。
  *   真正的 `initRenderers()` 由 `tsc -b` 保证类型正确，由 CDP / 预览页保证运行时正确。
  *
  * ⚠ **这是真实的局限，不是偷懒。** `node --test` 在 v24 里能剥离类型，
  *   但不能转译 JSX。要测包装组件本身，需要 vitest + 转换器 —— 那要引依赖。
- *
- * 将来如果有纯 `.ts` 的「按 kind 选实现」函数，可以搬出来直接测；
- * 现在那条映射在 `renderers/content/registry.ts`（import .tsx）里。
  */
 
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 
+import { sectionViewOf } from '../src/pure/section.ts';
+import { BUILTIN_TYPES } from '../src/renderers/builtin-types.ts';
 import {
 	__resetRegistryForTest,
+	actionOf,
 	isSealed,
-	registerRenderer,
+	registerAction,
 	registeredTypes,
-	rendererOf,
 	sealRegistry,
-	type RegisteredRenderer,
+	type RegisteredAction,
 } from '../src/render-registry.ts';
 
-/** 假渲染器（真组件是 `.tsx`，Node 加载不了）。`freeze` 是必填阶段。 */
-function fake(): RegisteredRenderer {
-	return { freeze: () => null };
+/**
+ * 假 action（真 action 的 `ui` 是 `.tsx`，Node 加载不了）。
+ *
+ * 五样东西（`type` / `capabilities` / `validate` / `ui` / `text`）缺一不可 ——
+ * 这正是 `ActionDefinition` 的编译期约束。
+ */
+function fake(type: string): RegisteredAction {
+	return {
+		type,
+		capabilities: () => ({ editable: false, interactive: false }),
+		validate: (raw) => ({ ok: true, payload: sectionViewOf(raw) }),
+		ui: { render: () => null },
+		text: { render: () => '' },
+	};
 }
 
 /**
  * 模拟 `initRenderers()`。
  *
- * ⚠ **必须和 `src/init-renderers.ts` 的注册顺序/内容一致** ——
- *   这里多写一个 key，测试绿了而产品是另一个样。
- *
- * 一致性靠 `src/init-renderers.ts` 的 `registerRenderer` 调用每个字都列在这里，
- * 而 `tsc` 保证那边的 import 是对的。**唯一的漂移风险是「那边加了第四个 key」** ——
- * 那时这里的 `deepEqual([...])` 不会红（它是独立的一份）。
- *
- * ⇒ 缓解：`init-renderers.ts` 里那条注释写明「改这里要同步 test」。
- *   （这类重复只能靠人；除非把注册表内容导出成一个常量 —— 见下方 `BUILTIN_TYPES`。）
+ * ⚠ 遍历 `BUILTIN_TYPES`（**和产品同一个常量**），不是手写三行 ——
+ *   手写的话「常量里有第四个但这里漏了」又能发生。
+ *   产品的 `builtinActionEntries()` 也遍历它，且表键与 `BUILTIN_TYPES` 在编译期对齐。
  */
-const BUILTIN_TYPES: readonly string[] = Object.freeze(['text', 'markdown', 'ask']);
-
-/** 模拟 `initRenderers()` 的行为。 */
 function simulateInit(): void {
 	if (isSealed()) return;
-	for (const type of BUILTIN_TYPES) registerRenderer(type, fake());
+	for (const type of BUILTIN_TYPES) registerAction(fake(type));
 	sealRegistry();
 }
 
@@ -80,7 +82,7 @@ describe('initRenderers 的效果 —— 注册三个内置渲染器', () => {
 	it('每个都能查到组件', () => {
 		simulateInit();
 		for (const type of ['text', 'markdown', 'ask']) {
-			assert.notEqual(rendererOf(type), undefined, `${type} 应该有渲染器`);
+			assert.notEqual(actionOf(type), undefined, `${type} 应该有渲染器`);
 		}
 	});
 
@@ -91,8 +93,8 @@ describe('initRenderers 的效果 —— 注册三个内置渲染器', () => {
 
 	it('不认识的 type 仍然查不到（注册表没被污染）', () => {
 		simulateInit();
-		assert.equal(rendererOf('text2'), undefined);
-		assert.equal(rendererOf(''), undefined);
+		assert.equal(actionOf('text2'), undefined);
+		assert.equal(actionOf(''), undefined);
 	});
 });
 
@@ -111,11 +113,11 @@ describe('⚠ 重复调用 initRenderers —— 幂等', () => {
 		assert.deepEqual(registeredTypes(), first);
 	});
 
-	it('第二次调用后 `rendererOf` 拿到的是**同一个**组件引用', () => {
+	it('第二次调用后 `actionOf` 拿到的是**同一个**组件引用', () => {
 		simulateInit();
-		const before = rendererOf('ask');
+		const before = actionOf('ask');
 		simulateInit();
-		assert.equal(rendererOf('ask'), before);
+		assert.equal(actionOf('ask'), before);
 	});
 
 	it('调很多次也不炸（模拟面板反复折叠/展开）', () => {

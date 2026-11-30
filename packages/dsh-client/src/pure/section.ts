@@ -29,6 +29,8 @@
  * 判决（哪些形状怎么画）全在这里；组件只把这里给的字段原样画出来。
  */
 
+import type { RenderPhase } from '@taskboard/contracts';
+
 import { extractText } from '../pure.ts';
 
 /* ══════════════════════════════════════════════════════════
@@ -36,7 +38,7 @@ import { extractText } from '../pure.ts';
    ══════════════════════════════════════════════════════════ */
 
 /** 普通对象（排除 null / 数组）。 */
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+export function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
 	return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
@@ -52,6 +54,38 @@ function stringField(record: Readonly<Record<string, unknown>>, key: string): st
 
 /** 章节内容的四种渲染形态。`unknown` 是**降级**，不是第四种 action。 */
 export type SectionKind = 'text' | 'markdown' | 'ask' | 'unknown';
+
+/**
+ * `Section` 的**生命周期**相位（`SectionProps.phase`）。
+ *
+ * ⚠ 它不是渲染器的 `RenderPhase`（`edit` / `interact` / `freeze`）：
+ *   生命周期说的是「卡在哪个状态」，渲染阶段说的是「这一帧按哪个阶段画」。
+ *   两者的换算只在 `renderPhaseOf()` 一处做。
+ */
+export type SectionLifecyclePhase = 'create' | 'active' | 'ended';
+
+/**
+ * 生命周期 + 父层只读标记 → **渲染阶段**（issue #84）。
+ *
+ * | 生命周期 | `readonly` | 渲染阶段 | 谁需要 |
+ * |---|---|---|---|
+ * | `create` | false | `edit` | 建卡 / 草稿 |
+ * | `active` | false | `interact` | 进行 / 搁置 |
+ * | `ended` | — | `freeze` | 终结态 |
+ * | 任意 | **true** | `freeze` | 父层按更细规则判成只读（如详情页的 markdown） |
+ *
+ * 「`readonly` 只能比生命周期更严」是既有语义（见 `Section.tsx`），这里原样保留：
+ * 它把 `edit` / `interact` 都压成 `freeze`，但不会把终结态放开。
+ *
+ * @param phase 生命周期相位
+ * @param readonlyFlag 父层判定的只读标记
+ */
+export function renderPhaseOf(phase: SectionLifecyclePhase, readonlyFlag: boolean): RenderPhase {
+	if (readonlyFlag) return 'freeze';
+	if (phase === 'create') return 'edit';
+	if (phase === 'active') return 'interact';
+	return 'freeze';
+}
 
 /**
  * 取 `$type`。不是字符串就给 `''`。
