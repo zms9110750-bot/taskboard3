@@ -25,8 +25,9 @@
 
 import type { ReactNode } from 'react';
 
-import type { Workspace as SpaceEntity } from '../../types.ts';
+import type { Workspace as SpaceEntity, WorkspaceInfo } from '../../types.ts';
 import { SpaceBar } from '../SpaceBar.tsx';
+import { WorkspaceMaintenance } from './WorkspaceMaintenance.tsx';
 
 /* ══════════════════════════════════════════════════════════
    ① 按钮
@@ -71,6 +72,13 @@ export interface SpaceFoldBodyProps {
 	readonly viewingId: string;
 	readonly showArchived: boolean;
 	readonly cardCount: number;
+	/**
+	 * 「数据与清理」区块的只读信息（`GET /api/workspace-info`，issue #87）。
+	 *
+	 * `undefined` = 端点不可用 / 老服务端没有 ⇒ 区块仍画，内容写「暂时取不到」。
+	 * **不是**可选属性：调用方必须显式表态（不能靠漏传得到一个静默的空块）。
+	 */
+	readonly workspaceInfo: WorkspaceInfo | undefined;
 	readonly onView: (id: string) => void;
 	readonly onToggleArchived: (id: string) => void;
 	readonly onToggleShowArchived: () => void;
@@ -98,6 +106,12 @@ export function SpaceFoldBody(props: SpaceFoldBodyProps): ReactNode {
 				onToggleShowArchived={props.onToggleShowArchived}
 				onCreate={props.onCreate}
 			/>
+			{/*
+			 * 「数据与清理」—— **纯只读**（issue #87）。放在空间 chip 行下面：
+			 * 空间级的事实（库文件 / 这个空间的 id / 卡数）和空间选择在同一层。
+			 * ⚠ 这里没有、也不许加任何删除/清理按钮。
+			 */}
+			<WorkspaceMaintenance info={props.workspaceInfo} />
 		</div>
 	);
 }

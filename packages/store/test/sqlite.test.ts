@@ -28,13 +28,13 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
 import type { Card, CardStore } from '@taskboard/core';
 
-import { createSqliteStore } from '../src/index.ts';
+import { createSqliteStore, type SqliteStore } from '../src/index.ts';
 
 /** 造一张最小可用的卡。 */
 function makeCard(id: string): Card {
@@ -245,5 +245,82 @@ describe('storage/sqlite：CardStore 的读写契约', () => {
 			raw.exec('ROLLBACK');
 			raw.close();
 		}
+	});
+});
+
+/*
+ * ──────────────────────────────────────────────────────────
+ * 只读检查面（issue #87 / 讨论 #83 第 7 条）
+ *
+ * 这一节测的是**实现额外暴露的东西**，不是 `CardStore` 端口契约：
+ *   · `dbPath` —— 界面上要显示给 AI 的绝对路径；
+ *   · `countCards` —— 服务端算「这个空间多少卡」，不能把整库读进内存。
+ *
+ * 为什么必须有测试：这两个字段是**界面信息的真值来源**。写错了不会让任何
+ * 业务功能坏掉，只会让界面显示一个错的路径 / 错的数字 —— 而用户会拿去让 AI
+ * 照着做。**静默错误**在这里的代价比崩溃大。
+ * ──────────────────────────────────────────────────────────
+ */
+describe('storage/sqlite：只读检查面（dbPath / countCards）', () => {
+	let ownDir: string | undefined;
+	let inspected: SqliteStore | undefined;
+
+	beforeEach(() => {
+		ownDir = mkdtempSync(join(tmpdir(), 'tb3-io-inspect-'));
+		inspected = createSqliteStore(ownDir);
+	});
+
+	afterEach(async () => {
+		await inspected?.close();
+		if (ownDir !== undefined) {
+			rmSync(ownDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+		}
+		ownDir = undefined;
+		inspected = undefined;
+	});
+
+	/** 取当前用例的 store；判空是给类型检查的，不是业务分支。 */
+	function target(): SqliteStore {
+		assert.ok(inspected, 'beforeEach 未建立 store');
+		return inspected;
+	}
+
+	/** 取当前用例的目录；判空同上。 */
+	function root(): string {
+		assert.ok(ownDir, 'beforeEach 未建立临时目录');
+		return ownDir;
+	}
+
+	it('⭐ dbPath 是绝对路径，且就是目录里那个 .db 文件', () => {
+		const found = readdirSync(root()).find((name) => name.endsWith('.db'));
+		assert.ok(found, '目录里应当有 .db 文件');
+		assert.ok(isAbsolute(target().dbPath), `界面要显示绝对路径，实际：${target().dbPath}`);
+		assert.equal(target().dbPath, join(root(), found));
+	});
+
+	it('⭐ countCards 只数可见卡：跨空间隔离、墓碑不算、坏行不算', async () => {
+		await target().save('ws1', makeCard('A01'));
+		await target().save('ws1', makeCard('A02'));
+		await target().save('ws2', makeCard('B01'));
+		assert.equal(target().countCards('ws1'), 2);
+		assert.equal(target().countCards('ws2'), 1);
+		assert.equal(target().countCards('ws-none'), 0);
+
+		/* 墓碑：同一 id 再 save 一份 `deleted: true` —— core 的删除就是这样落库的。 */
+		await target().save('ws1', { ...makeCard('A01'), deleted: true });
+		assert.equal(target().countCards('ws1'), 1, '墓碑不计入可见卡数（否则和界面「共 N 条」对不上）');
+
+		/* 坏 doc：`loadAll` 会跳过，计数也不该把它算进去。 */
+		const raw = new DatabaseSync(target().dbPath);
+		try {
+			raw.prepare('INSERT INTO cards (id, workspace_id, doc) VALUES (?, ?, ?)').run(
+				'BAD01',
+				'ws1',
+				'{ 不是 json',
+			);
+		} finally {
+			raw.close();
+		}
+		assert.equal(target().countCards('ws1'), 1, '坏行不计入（与 loadAll 跳过坏行的口径一致）');
 	});
 });

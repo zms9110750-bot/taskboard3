@@ -30,7 +30,7 @@ import {
 } from './pure.ts';
 import { toOfAction } from './pure/card-action.ts';
 import { contentOfSections, sectionsWithPatch } from './pure/section-edit.ts';
-import type { ActionRequest, Card, KindSummary, StateData, TemplateSummary, Workspace } from './types.ts';
+import type { ActionRequest, Card, KindSummary, StateData, TemplateSummary, Workspace, WorkspaceInfo } from './types.ts';
 
 /** `useBoardState` 的状态。 */
 export interface BoardState {
@@ -44,6 +44,14 @@ export interface BoardState {
 	readonly templates: readonly TemplateSummary[];
 	/** 类别注册表（中文名 + 编号字母；老服务端可能没有 ⇒ 空数组）。 */
 	readonly kinds: readonly KindSummary[];
+	/**
+	 * 当前空间「数据在哪」的只读信息（`GET /api/workspace-info`，issue #87）。
+	 *
+	 * `undefined` = 还没拉到 / 端点不可用 / 老服务端没有这个端点。
+	 * ⚠ 它**只是界面上的线索**（给 AI 看），失败不该把任务板整个弄坏 ⇒
+	 *   `load()` 里单独 catch，不影响 `cards` / `workspaces`。
+	 */
+	readonly workspaceInfo: WorkspaceInfo | undefined;
 	/** 首次加载中。 */
 	readonly loading: boolean;
 	/** 最近一次错误的人话说明（成功请求后清空）。 */
@@ -123,10 +131,33 @@ const EMPTY: BoardState = Object.freeze({
 	cards: Object.freeze([]) as readonly Card[],
 	templates: Object.freeze([]) as readonly TemplateSummary[],
 	kinds: Object.freeze([]) as readonly KindSummary[],
+	workspaceInfo: undefined,
 	loading: true,
 	error: undefined,
 	pending: 0,
 });
+
+/**
+ * 拉当前空间的「数据在哪」只读信息；失败返回 `undefined`。
+ *
+ * ⚠ **故意吞掉异常**：那块是给用户截图给 AI 看的**线索**（issue #87），
+ *   不是任务板的功能前提。端点 404（老服务端）/ 500 / 断网时，正确降级是
+ *   「这块显示暂时取不到」，而不是把整页替换成错误页 —— 用户会以为卡全没了。
+ *
+ * @param api 客户端
+ * @param workspaceId 刚解析出来的当前空间
+ */
+async function safeWorkspaceInfo(
+	api: TaskboardApi,
+	workspaceId: string,
+): Promise<WorkspaceInfo | undefined> {
+	if (workspaceId === '') return undefined;
+	try {
+		return await api.getWorkspaceInfo(workspaceId);
+	} catch {
+		return undefined;
+	}
+}
 
 /**
  * 任务板状态 hook。
@@ -195,10 +226,24 @@ export function useBoardState(apiImpl?: TaskboardApi): BoardHandle {
 				templates: data.templates,
 				/* 老服务端不带 `kinds` ⇒ 空数组 ⇒ 客户端降级显示英文 id（不编中文）。 */
 				kinds: data.kinds ?? [],
+				/*
+				 * 先清掉上一个空间的信息 —— 宁可短暂显示「暂时取不到」，
+				 * 也不能让用户看到**别的空间**的库路径（那会把 AI 带错）。
+				 */
+				workspaceInfo: undefined,
 				loading: false,
 				// TODO(审查): `load()` 成功时把 pending 直接归零，若并发有写操作在飞，会短暂把「还有请求」显示成空闲并提前启用按钮。可改成按请求 id 的 Set（也可顺带让 pending 与实际请求数一致）。
 				error: undefined,
 				pending: 0,
+			});
+			/*
+			 * 「数据在哪」是**辅助信息**（issue #87），**不阻塞任务板渲染**：
+			 * 先按上面那一帧把卡画出来，再异步补这块。失败只让那块显示
+			 * 「暂时取不到」，不能把已经拿到的卡 / 空间列表一起扔掉。
+			 */
+			void safeWorkspaceInfo(api, nextId).then((info) => {
+				if (seq !== loadSeq.current) return;
+				setState((prev) => ({ ...prev, workspaceInfo: info }));
 			});
 		} catch (cause) {
 			if (seq !== loadSeq.current) return;

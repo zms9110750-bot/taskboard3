@@ -544,6 +544,67 @@ console.log('\n═══ 窄版分隔条：拖一下列表应该变高 ═══
 	expect('分隔条能拖（列表变高 > 30px）', dragged && after - before > 30, true);
 }
 
+console.log('\n═══ 数据与清理（issue #87）—— 在真实产品页里 ═══');
+{
+	const STAGE = '[data-stage="narrow"]';
+	const readMaint = () =>
+		ev(`(() => {
+			const stage = document.querySelector(${JSON.stringify(STAGE)});
+			if (!stage) return null;
+			const block = stage.querySelector('[data-maint]');
+			if (!block) return { block: false };
+			const path = block.querySelector('[data-maint-path]');
+			return {
+				block: true,
+				inFold: block.closest('[data-space-fold]') !== null,
+				path: path ? path.textContent.trim() : null,
+				text: block.textContent,
+				buttons: block.querySelectorAll('button').length,
+			};
+		})()`);
+
+	expect('打开折叠栏之前：区块不显示', (await readMaint())?.block, false);
+
+	await clickDom(`${STAGE} [data-space-toggle]`);
+	await sleep(200);
+	const shown = await readMaint();
+	expect('⭐ 打开「工作空间 ▾」后区块出现', shown?.block, true);
+	expect('⭐ 区块在空间折叠栏里', shown?.inFold, true);
+	expect('⭐ 路径非空', (shown?.path ?? '').length > 0, true);
+	expect(
+		'⭐ 路径是绝对路径',
+		/^[A-Za-z]:[\\/]/.test(shown?.path ?? '') || (shown?.path ?? '').startsWith('/'),
+		true,
+	);
+	expect('⭐ 含「给 AI」', /给 ?AI/.test(shown?.text ?? ''), true);
+	expect('⭐ 区块内没有按钮（不提供删除能力）', shown?.buttons, 0);
+	/*
+	 * 用户 2026-11-22：「抽屉打滚动无所谓。但是工作区打滚动就不行。」
+	 * ⇒ 折叠栏多出一块内容后，**页面本体仍然不能滚**（挤的是下面的列表）。
+	 */
+	const scroll = await ev(`(() => {
+		const stage = document.querySelector(${JSON.stringify(STAGE)});
+		const page = stage ? stage.querySelector('.tb3w-page') : null;
+		return page === null ? null : { scrollH: page.scrollHeight, clientH: page.clientHeight };
+	})()`);
+	expect(
+		'⭐ 展开后工作区页面本体不滚（scrollHeight <= clientHeight）',
+		scroll === null ? null : scroll.scrollH <= scroll.clientH,
+		true,
+	);
+	if (scroll !== null) console.log(`     页面 scrollH=${scroll.scrollH} / clientH=${scroll.clientH}`);
+	const deleteNodes = await ev(`(() => {
+		const stage = document.querySelector(${JSON.stringify(STAGE)});
+		if (!stage) return -1;
+		return stage.querySelectorAll('[data-action="delete"],[data-delete],[data-cleanup]').length;
+	})()`);
+	expect('⭐ 产品页里没有删除按钮', deleteNodes, 0);
+
+	await clickDom(`${STAGE} [data-space-toggle]`);
+	await sleep(200);
+	expect('再点一下折叠栏收起，区块随之消失', (await readMaint())?.block, false);
+}
+
 console.log('\n═══ JS 错误 ═══');
 console.log(errors.length ? errors.join('\n') : '  没有');
 console.log('\n═══ 断言结果 ═══');

@@ -1,0 +1,103 @@
+/**
+ * 预览外壳样式 —— 只负责「页面怎么摆」，产品样式由 `injectStyles()` 注入。
+ *
+ * ⚠ 不在这里抄任何 `.tb3w-maint*` / `.space-bar` 规则：那些是产品 CSS 的真值
+ *   （`src/renderers/workspace/maintenance-css.ts` 与 `src/styles.ts`）。
+ */
+
+html,
+body {
+	margin: 0;
+	height: 100%;
+	background: #f3f5f8;
+}
+
+.wm-root {
+	display: block;
+	min-height: 100%;
+	height: auto;
+	overflow: visible;
+	background: transparent;
+}
+
+/*
+ * ⚠ 产品里 `.tb3w-page` 是 `container-type: size`（尺寸包含）+ `overflow:hidden`，
+ *   高度由宿主 tab 给。预览是普通文档流：
+ *   · 不关掉尺寸包含 ⇒ 高度 auto 的 page 被压成 0，内容再被裁掉（DOM 查得到、
+ *     截图一片空白 —— 2026-11-30 实际踩到）；
+ *   · 不用 block 布局 ⇒ 零高 flex 容器里的条目被 flex-shrink 压成 2px（只剩边框）。
+ */
+.wm-root > .tb3w-page {
+	display: block;
+	container-type: normal;
+	height: auto;
+	min-height: 0;
+	overflow: visible;
+	padding: 24px 28px 60px;
+}
+
+.wm-title {
+	margin: 0;
+	font-size: 19px;
+	font-weight: 700;
+	color: #16181d;
+}
+
+.wm-sub {
+	margin: 0 0 16px;
+	max-width: 900px;
+	font-size: 12.5px;
+	line-height: 1.6;
+	color: #5f6673;
+}
+
+.wm-stage {
+	margin: 0 0 16px;
+	border: 1px solid #e2e6ec;
+	border-radius: 10px;
+	background: #fff;
+	overflow: hidden;
+}
+
+.wm-head {
+	display: flex;
+	align-items: flex-start;
+	gap: 9px;
+	padding: 9px 12px;
+	background: #f7f8fa;
+	border-bottom: 1px solid #eef0f3;
+}
+
+.wm-head__id {
+	flex: 0 0 auto;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	background: #2563eb;
+	color: #fff;
+	font-size: 11px;
+	font-weight: 700;
+}
+
+.wm-head__title {
+	font-size: 12.5px;
+	font-weight: 700;
+	color: #16181d;
+}
+
+.wm-head__note {
+	font-size: 10.5px;
+	line-height: 1.45;
+	color: #5f6673;
+}
+
+.wm-body {
+	padding: 12px 14px 16px;
+}
+
+.wm-body .tb3w-space-fold {
+	margin-top: 0;
+}

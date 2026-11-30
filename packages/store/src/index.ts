@@ -71,7 +71,7 @@ import { resolve } from 'node:path';
 import type { Context } from '@deepseek-ai/cordis';
 import { SERVICES } from '@taskboard/contracts';
 import type { CardStore } from '@taskboard/core';
-import { createSqliteStore } from './sqlite.ts';
+import { createSqliteStore, type SqliteStore } from './sqlite.ts';
 
 /** Cordis 插件名。 */
 export const name = 'taskboard3-store';
@@ -130,7 +130,14 @@ export function apply(ctx: ApplyContext, config: Config): void {
 	}
 	const dataDir = resolve(rawDataDir);
 
-	const store: CardStore = createSqliteStore(dataDir);
+	/*
+	 * ⚠ 类型用 `SqliteStore`（= `CardStore` + 只读的 `dbPath` / `countCards`），
+	 *   不是窄成 `CardStore`：`provide` 出去的是**同一个对象**，只读端点
+	 *   （`@taskboard/dsh` 的 `GET /api/workspace-info`）要靠这两个字段回答
+	 *   「数据在哪、这个空间多少卡」（issue #87）。
+	 *   `provide<CardStore>` 只为消费方的窄端口契约；运行期对象仍是完整的。
+	 */
+	const store: SqliteStore = createSqliteStore(dataDir);
 
 	/*
 	 * 关库是**本插件的副作用**：Cordis 卸载本行时调 `store.close()`。
@@ -206,4 +213,6 @@ export function apply(ctx: ApplyContext, config: Config): void {
  * 只改包名、不改导入名 —— 接口面与迁移前一致。
  */
 export { createSqliteStore } from './sqlite.ts';
+/* 只读检查面（`dbPath` / `countCards`）的类型 —— 消费者（测试 / dsh）按需引用。 */
+export type { SqliteStore } from './sqlite.ts';
 

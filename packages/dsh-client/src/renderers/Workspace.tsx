@@ -86,7 +86,7 @@ import type { FilterNode, Picked } from '../pure/filter-box.ts';
 import { relationsOf, statusGroupOf } from '../pure/relations-block.ts';
 import { visibleCardIds } from '../pure/tree-filter.ts';
 import type { TreeFilterCriteria } from '../pure/tree-filter.ts';
-import type { Card, TemplateSummary, Workspace as SpaceEntity } from '../types.ts';
+import type { Card, TemplateSummary, Workspace as SpaceEntity, WorkspaceInfo } from '../types.ts';
 import { CardDetail } from './CardDetail.tsx';
 import { CardRow } from './CardRow.tsx';
 import type { FilterSpec } from './FilterRow.tsx';
@@ -156,6 +156,13 @@ export interface WorkspaceProps {
 	readonly cards: readonly Card[];
 	/** 模板清单（只在里面查 displayName / 领域 / 类别）。 */
 	readonly templates: readonly TemplateSummary[];
+	/**
+	 * 「数据与清理」区块的只读信息（`GET /api/workspace-info`，issue #87）。
+	 *
+	 * 省略 = 不显示具体信息（区块仍画「暂时取不到」）。产品由 `WorkspaceBody`
+	 * 从数据层传；预览自己给夹具。
+	 */
+	readonly workspaceInfo?: WorkspaceInfo;
 	/** 当前选中的卡；`null` = 详情关闭。 */
 	readonly selectedId: string | null;
 	/**
@@ -707,6 +714,7 @@ export function Workspace(props: WorkspaceProps): ReactNode {
 							viewingId={props.viewingId}
 							showArchived={props.showArchived}
 							cardCount={props.cards.length}
+							workspaceInfo={props.workspaceInfo}
 							onView={props.onView}
 							onToggleArchived={props.onToggleArchived}
 							onToggleShowArchived={props.onToggleShowArchived}

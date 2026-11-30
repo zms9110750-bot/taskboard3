@@ -35,6 +35,7 @@ describe('getApi —— 模块级单例', () => {
 			'renderCheck',
 			'getPermission',
 			'setPermission',
+			'getWorkspaceInfo',
 		] as const) {
 			assert.equal(typeof api[method], 'function', `缺方法：${method}`);
 		}

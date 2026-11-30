@@ -64,6 +64,7 @@ export const inject = [
 |---|---|---|
 | `GET` | `/api/state?workspace=<id>` | 一次拿：空间列表 + 该空间全部卡 + 模板清单 |
 | `GET` | `/api/workspaces` | 空间列表 |
+| `GET` | `/api/workspace-info?workspace=<id>` | **只读**：数据文件绝对路径 + 空间 id + 可见卡数（issue #87；给 AI 看的清理线索，**没有删除能力**） |
 | `POST` | `/api/workspaces` | 建空间 `{ name }` |
 | `GET` | `/api/templates[?ref=<ref>]` | 模板清单 / 单个模板的章节 |
 | `GET` | `/api/search` | 筛选：`workspace` / `title` / `status` / `kind` / `domain` / `templateRef` |

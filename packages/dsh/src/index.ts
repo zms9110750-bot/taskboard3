@@ -71,6 +71,7 @@
  */
 
 import { SERVICES } from '@taskboard/contracts';
+import type { StoreInspection } from '@taskboard/contracts';
 import type { Bus, Taskboard } from '@taskboard/core';
 
 import { registerCommands } from './commands.ts';
@@ -142,11 +143,15 @@ export type ApplyContext = {
 	 * ⚠ 本包只用它的 kv 两方法 —— 存 **agent 侧档位**。
 	 *   那套权限不归 core（用户 `2026-11-23`），归 `@taskboard/dsh-tools`；
 	 *   本包只是替 UI 读写它。
+	 *
+	 * ⚠ 另外**探测**它的只读检查面（`StoreInspection`：`dbPath` / `countCards`），
+	 *   用于 `GET /api/workspace-info`（issue #87）。两个字段都是可选的 ——
+	 *   别的存储实现没有文件路径也合法，端点会降级，不会因此不激活。
 	 */
 	readonly taskboard3Store: {
 		kvGet(key: string): string | undefined;
 		kvSet(key: string, value: string | undefined): Promise<void>;
-	};
+	} & StoreInspection;
 	/**
 	 * Cordis 的 `ctx.get(name)` —— 可选访问服务，不触发 inject 检查。
 	 *

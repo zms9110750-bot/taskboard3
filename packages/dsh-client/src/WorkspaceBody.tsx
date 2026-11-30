@@ -392,6 +392,11 @@ export function WorkspaceBody(props: WorkspaceBodyProps): ReactNode {
 			showArchived={showArchived}
 			cards={cards}
 			templates={state.templates}
+			/*
+			 * 「数据与清理」的只读信息（issue #87）。拿不到时不传 ——
+			 * 区块仍画，只是写「暂时取不到」（不是把它整个藏掉）。
+			 */
+			{...(state.workspaceInfo === undefined ? {} : { workspaceInfo: state.workspaceInfo })}
 			selectedId={selectedId}
 			/*
 			 * 数据在飞 ⇒ 只让**内容区**显示加载（用户 2026-11-23）。
