@@ -75,7 +75,7 @@
 // TODO(审查): 部分 Node 版本导入 node:sqlite 会打 ExperimentalWarning（未实测）；
 //   若宿主仍标 experimental，可在 DSH 启动参数静音，避免控制台噪音。
 import { mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 import type { Card, CardStore } from '@taskboard/core';
@@ -181,14 +181,43 @@ function configureDatabase(db: DatabaseSync, file: string): void {
 }
 
 /**
+ * SQLite 实现的公开面 = `CardStore` 端口 + **只读检查字段**。
+ *
+ * ## 为什么多出这两个字段
+ *
+ * 用户（讨论 #83 第 7 条 / issue #87）要界面上显示「数据库文件在哪、这个空间有多少卡」，
+ * 给 AI 看。路径只有**产生它的地方**知道 —— 就是这里。把它加进 `CardStore` 端口
+ * 就错了（端口是领域视角，路径是实现细节），所以放在这个**实现自己的**返回类型上；
+ * 消费方按 `@taskboard/contracts` 的 `StoreInspection` 交叉类型探测。
+ *
+ * ⚠ `dbPath` 是**绝对路径**；`countCards` 用 SQL 数，不把整库 `loadAll()` 进内存。
+ */
+export interface SqliteStore extends CardStore {
+	/** 库文件的绝对路径（`resolve(dataDir, DB_FILE)`）。 */
+	readonly dbPath: string;
+	/**
+	 * 一个空间的**可见卡**数（不含墓碑）。
+	 *
+	 * 语义与 core 的 `list(workspaceId).length` 一致：
+	 * `deleted: true` 的墓碑不算；`doc` 坏掉的行也不算（`loadAll` 也跳过它们）。
+	 */
+	countCards(workspaceId: string): number;
+}
+
+/**
  * 打开一个 SQLite 存储。
  *
- * @param dataDir 数据目录（不存在会建）。**本函数不改写路径**：相对路径按进程
- *   cwd 解析，跨进程复用请传绝对路径（`@taskboard/store` 里会先 `resolve`）。
+ * @param dataDir 数据目录（不存在会建）。
+ *   **相对路径按进程 cwd 解析成绝对路径** —— `dbPath` 要显示在界面上给 AI 照着
+ *   找文件，不能是相对路径。本来就是绝对路径时 `resolve` 原样返回。
  */
-export function createSqliteStore(dataDir: string): CardStore {
+export function createSqliteStore(dataDir: string): SqliteStore {
 	mkdirSync(dataDir, { recursive: true });
-	const file = join(dataDir, DB_FILE);
+	/*
+	 * ⚠ 用 `resolve` 而不是 `join`：`dbPath` 会显示在界面上给 AI 照着找文件，
+	 *   必须是**绝对路径**。`dataDir` 为相对路径时 `join` 只会拼出相对路径。
+	 */
+	const file = resolve(dataDir, DB_FILE);
 
 	const db = new DatabaseSync(file);
 	try {
@@ -213,6 +242,33 @@ export function createSqliteStore(dataDir: string): CardStore {
 		'INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
 	);
 	const deleteKv = db.prepare('DELETE FROM kv WHERE key = ?');
+	/*
+	 * 可见卡计数（issue #87）。
+	 *
+	 * ## 为什么不用 `SELECT COUNT(*) ... WHERE workspace_id = ?`
+	 *
+	 * 表里**含墓碑**（`deleted: true` 的卡留在 `cards` 行里，见 core 的 `remove`），
+	 * 而界面 / AI 要核对的是「可见卡数」= core `list()` 的口径。
+	 * 直接数行会把删掉的卡算进去 ⇒ 与界面数字对不上，反而误导 AI。
+	 *
+	 * ## 为什么不用 `loadAll()` 再过滤
+	 *
+	 * 那会把整库的 `doc` 全读进内存再 `JSON.parse`。计数只是给界面看的一个数字，
+	 * 不值得付这个成本 ⇒ 让 SQLite 数。
+	 *
+	 * ## 为什么用 `CASE` 而不是 `AND json_valid(doc) AND json_extract(...)`
+	 *
+	 * SQLite 不保证 `AND` 的短路顺序；坏 `doc` 上 `json_extract` 会直接抛
+	 * 「malformed JSON」。`CASE` 明确只求值被选中的分支 —— 坏行按「不算」处理，
+	 * 与 `loadAll()` 跳过坏行的行为一致。
+	 *
+	 * ⚠ 依赖 SQLite 内置的 JSON1（`json_valid` / `json_extract`）。Node 自带的
+	 *   SQLite（3.38+）默认带它；换 Node 版本时这条测试会立刻告诉我们。
+	 */
+	const countVisible = db.prepare(
+		'SELECT COUNT(*) AS n FROM cards WHERE workspace_id = ? ' +
+			"AND CASE WHEN json_valid(doc) THEN COALESCE(json_extract(doc, '$.deleted'), 0) ELSE 1 END <> 1",
+	);
 
 	/** 本次会话里跳过的坏卡总数（跨空间累计，只用于日志）。 */
 	let corrupt = 0;
@@ -221,6 +277,15 @@ export function createSqliteStore(dataDir: string): CardStore {
 	let closed = false;
 
 	return {
+		dbPath: file,
+
+		countCards(workspaceId: string): number {
+			const row = countVisible.get(workspaceId);
+			/* `COUNT(*)` 恒有一行；类型上仍是 unknown，判一次再转，不用断言。 */
+			const value = row === undefined ? undefined : row.n;
+			return typeof value === 'number' ? value : 0;
+		},
+
 		loadAll(workspaceId: string): readonly Card[] {
 			const rows = selectAll.all(workspaceId);
 			const cards: Card[] = [];

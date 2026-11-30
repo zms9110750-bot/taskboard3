@@ -422,3 +422,64 @@ describe('archiveWorkspace / unarchiveWorkspace —— 请求形状', () => {
 		assert.ok(!url.includes('workspaceId='), `不该出现 workspaceId=：${url}`);
 	});
 });
+
+/* ══════════════════════════════════════════════════════════
+   workspace-info（issue #87）—— 只读信息
+   ══════════════════════════════════════════════════════════ */
+
+describe('getWorkspaceInfo —— 请求形状与只读语义', () => {
+	/** 造一个假 fetch，记录请求并回成功信封。 */
+	function fakeFetch(data: unknown): {
+		readonly calls: { readonly url: string; readonly method: string | undefined }[];
+		readonly fetch: (
+			url: string,
+			init?: { readonly method?: string; readonly body?: string },
+		) => Promise<{ readonly ok: boolean; readonly status: number; readonly text: () => Promise<string> }>;
+	} {
+		const calls: { url: string; method: string | undefined }[] = [];
+		return {
+			calls,
+			fetch: async (url, init) => {
+				calls.push({ url, method: init?.method });
+				return { ok: true, status: 200, text: async () => JSON.stringify({ ok: true, data }) };
+			},
+		};
+	}
+
+	it('⭐ 发 GET /workspace-info?workspace=<id>（query 名是 workspace）', async () => {
+		const data = { path: 'C:\\data\\taskboard3.db', workspaceId: 'W2', cardCount: 7 };
+		const { fetch, calls } = fakeFetch(data);
+		const api = createApi(fetch);
+
+		const result = await api.getWorkspaceInfo('W2');
+		assert.deepEqual(result, data);
+		assert.equal(calls.length, 1);
+		assert.equal(calls[0]?.method, 'GET');
+		assert.ok(calls[0]?.url.startsWith(`${API_BASE}/workspace-info?`), calls[0]?.url);
+		assert.ok(calls[0]?.url.includes('workspace=W2'), calls[0]?.url);
+	});
+
+	it('省略空间 ⇒ 不带 query（服务端按默认空间回落）', async () => {
+		const { fetch, calls } = fakeFetch({ path: '', workspaceId: 'W1', cardCount: 0 });
+		const api = createApi(fetch);
+
+		await api.getWorkspaceInfo();
+		assert.equal(calls[0]?.url, `${API_BASE}/workspace-info`);
+	});
+
+	it('失败信封 ⇒ 抛异常，带 code（不把错误当成空信息）', async () => {
+		const api = createApi(async () => ({
+			ok: false,
+			status: 404,
+			text: async () => JSON.stringify({ ok: false, code: 'WORKSPACE_NOT_FOUND', message: '空间不存在' }),
+		}));
+
+		await assert.rejects(
+			() => api.getWorkspaceInfo('NOPE'),
+			(error: unknown) => {
+				assert.equal((error as { code?: string }).code, 'WORKSPACE_NOT_FOUND');
+				return true;
+			},
+		);
+	});
+});

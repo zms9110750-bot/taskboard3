@@ -36,7 +36,7 @@
  *   将来它提供了再抽，**现在不要**在 dsh 里再造一层抽象。
  */
 
-import type { PermissionView, ToolPolicyView } from '@taskboard/contracts';
+import type { PermissionView, StoreInspection, ToolPolicyView, WorkspaceInfo } from '@taskboard/contracts';
 import type { CardActionLevel, SearchCondition, Taskboard, ToolPolicyScopeInput } from '@taskboard/core';
 import { BASE_TOOLS, CARD_ACTION_OPTIONS, isAdoptTransition, missingRenderers } from '@taskboard/core';
 import type { ToolGuardKv, ToolGuardLevel } from '@taskboard/dsh-agent-guard';
@@ -331,8 +331,18 @@ function asBoolean(value: unknown): boolean | undefined {
 export interface RouteDeps {
 	/** 任务板实例。 */
 	readonly taskboard: Taskboard;
-	/** 存储端口（借 kv 存 agent 侧档位；那套权限不归 core）。 */
-	readonly kv: ToolGuardKv;
+	/**
+	 * 存储端口。
+	 *
+	 * 本包只用两件事：`kv`（存 agent 侧档位；那套权限不归 core）和
+	 * `StoreInspection` 的**只读探测**（`dbPath` / `countCards`，issue #87）。
+	 *
+	 * ⚠ 两个字段都是**可选**的：存储实现可以不暴露它们（内存实现就没有路径）。
+	 *   ⇒ `GET /api/workspace-info` 缺 `dbPath` 时返回空串、缺 `countCards` 时
+	 *   回落到 core 的 `list().length`。**不把它写成必需**，否则「换实现」这条路
+	 *   会被一个界面用的字段绑死。
+	 */
+	readonly kv: ToolGuardKv & StoreInspection;
 	/** 鉴权服务。 */
 	readonly connection: ConnectionLike;
 	/**
@@ -447,6 +457,51 @@ async function route(req: ReadableIncoming, res: OutgoingLike, deps: RouteDeps):
 			console.warn('[taskboard3] agent-guard 的 /api/tools 处理器未处理该请求，按 404 兜底。');
 			sendFailure(res, failure(ErrorCode.INTERNAL_ERROR, '工具清单端点未处理该请求。'), 404);
 		}
+		return;
+	}
+
+	/* ── GET /api/workspace-info?workspace=<id> —— 只读的「数据在哪」 ──
+	 *
+	 * 来源：讨论 #83 第 7 条 / issue #87。用户要界面上**展示**数据文件与清理线索，
+	 * 截图给 AI 看；AI 据此自己去找、自己去执行。
+	 *
+	 * ## 为什么单独一个端点，不塞进 `/api/state`
+	 *
+	 * `path` 是**环境事实**（换实现 / 换机器就变），`cardCount` 随每次写入变；
+	 * 而 `/api/state` 是「一次拿全量」的数据通道（MCP / 别的 agent 也会读）。
+	 * 把这两个塞进去 = 让所有消费者都收一份它们不关心的东西，而且每写一次卡
+	 * 都变一次响应形状。**只读、独立、只有 UI 会请求** —— 这是它的边界。
+	 *
+	 * ## 为什么没有写能力
+	 *
+	 * 用户裁定「tool 里不存在」：本端点**只有 GET**，没有任何删除/清理入口。
+	 * UI 那块只有文字，没有按钮（见 `dsh-client` 的 `WorkspaceMaintenance`）。
+	 *
+	 * ## 不存在的空间
+	 *
+	 * 走既有错误信封（`WORKSPACE_NOT_FOUND` ⇒ 404，`statusOf` 统一映射），
+	 * 不另造一套。
+	 */
+	if (tail === '/workspace-info') {
+		if (method !== 'GET') return sendMethodNotAllowed(res, 'GET');
+		const workspaceId = await resolveWorkspace(query.get('workspace'));
+		if (taskboard.getWorkspace(workspaceId) === undefined) {
+			sendFailure(res, failure(ErrorCode.WORKSPACE_NOT_FOUND, `工作空间「${workspaceId}」不存在。`));
+			return;
+		}
+		/*
+		 * 计数**在服务端算**：`countCards` 是存储实现的可选只读探测（SQLite 用
+		 * `SELECT COUNT(*)`，不把整库读进内存）；没有它的实现回落到 core 的
+		 * `list().length` —— 仍然在服务端，UI 只收一个数字。
+		 */
+		const cardCount = deps.kv.countCards?.(workspaceId) ?? taskboard.list(workspaceId).length;
+		const info: WorkspaceInfo = {
+			/* 空串 = 当前实现没有文件路径 ⇒ 客户端显示「没有文件路径」，不猜。 */
+			path: deps.kv.dbPath ?? '',
+			workspaceId,
+			cardCount,
+		};
+		sendOk(res, info);
 		return;
 	}
 

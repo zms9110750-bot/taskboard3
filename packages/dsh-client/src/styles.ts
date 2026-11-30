@@ -39,6 +39,8 @@ import { FALLBACK_CSS } from './renderers/fallback-css.ts';
 import { CREATE_CSS } from './renderers/create/create-css.ts';
 /* 建卡流程的外壳（tb3w-create，作用域是工作区而不是建卡页）—— 同一个形态。 */
 import { CREATE_SHELL_CSS } from './renderers/create/create-shell-css.ts';
+/* 「数据与清理」区块（issue #87）—— 同样是 CSS 跟着组件走。 */
+import { MAINTENANCE_CSS } from './renderers/workspace/maintenance-css.ts';
 
 /*
  * 建卡页的样式（`tb3cc-*`）搬到 ./renderers/create/create-css.ts —— 用户 2026-11-22
@@ -708,6 +710,7 @@ export const STYLE_SEGMENTS = [
 	{ name: 'DERIVE_MENU_CSS', css: DERIVE_MENU_CSS, sentinel: '[data-menu="derive"]' },
 	{ name: 'CARD_ACTION_CSS', css: CARD_ACTION_CSS, sentinel: '.tb3w-cardact' },
 	{ name: 'SIBLING_GROUPS_CSS', css: SIBLING_GROUPS_CSS, sentinel: '.tb3t-rootcol' },
+	{ name: 'MAINTENANCE_CSS', css: MAINTENANCE_CSS, sentinel: '.tb3w-maint' },
 ] as const satisfies readonly StyleSegment[];
 
 /**
@@ -743,3 +746,5 @@ export function injectStyles(): void {
 
 /* 转发给 `test/create-layout.test.ts` 等从 `styles.ts` 取建卡页 CSS 的调用方。 */
 export { CREATE_CSS };
+/* 「数据与清理」的 CSS 真值在组件目录，本文件只 import + 拼段；转发给测试按同一份断言。 */
+export { MAINTENANCE_CSS };

@@ -42,7 +42,7 @@ import type { ButtonAction } from '@taskboard/protocol';
 import type { Picked } from '../../../src/pure/filter-box.ts';
 import { Workspace } from '../../../src/renderers/Workspace.tsx';
 import { injectStyles } from '../../../src/styles.ts';
-import type { Card, TemplateSummary, Workspace as SpaceEntity } from '../../../src/types.ts';
+import type { Card, TemplateSummary, Workspace as SpaceEntity, WorkspaceInfo } from '../../../src/types.ts';
 
 /* ══════════════════════════════════════════════════════════
    模板清单（ref / 显示名 / 类别 / 领域）—— 抄自 core 的 YAML
@@ -76,6 +76,18 @@ const KIND_LABELS: Readonly<Record<string, string>> = Object.freeze({
 	design: '设计',
 	work: '工作',
 	record: '记录',
+});
+
+/*
+ * 「数据与清理」的只读夹具（issue #87）。
+ *
+ * 预览里没有服务端 ⇒ 这里给一份像真的值，让**完整产品页**也能看到区块的真实排版。
+ * ⚠ 路径只是夹具：产品里它来自 `GET /api/workspace-info`（真值是 SQLite 库的绝对路径）。
+ */
+const WORKSPACE_INFO: WorkspaceInfo = Object.freeze({
+	path: 'C:\\Users\\dev\\AppData\\Roaming\\deepseek-harness\\taskboard3\\taskboard3.db',
+	workspaceId: 'core',
+	cardCount: 12,
 });
 
 /* ══════════════════════════════════════════════════════════
@@ -510,6 +522,7 @@ function App(): React.ReactNode {
 							showArchived={showArchived}
 							cards={CARDS}
 							templates={TEMPLATES}
+							workspaceInfo={WORKSPACE_INFO}
 							selectedId={selectedId}
 							defaultPicked={DEFAULT_PICKED}
 							kindLabelOf={(kind) => KIND_LABELS[kind] ?? kind}

@@ -43,6 +43,7 @@ import { test } from 'node:test';
 import { CREATE_CSS as CREATE_FROM_NEW } from '../src/renderers/create/create-css.ts';
 import { CREATE_SHELL_CSS as CREATE_SHELL_FROM_NEW } from '../src/renderers/create/create-shell-css.ts';
 import { CARD_ACTION_CSS as CARD_ACTION_FROM_NEW } from '../src/renderers/workspace/card-action-css.ts';
+import { MAINTENANCE_CSS as MAINTENANCE_FROM_NEW } from '../src/renderers/workspace/maintenance-css.ts';
 import { DERIVE_MENU_CSS as DERIVE_MENU_FROM_NEW } from '../src/renderers/derive-menu-css.ts';
 import { DRAWER_CSS as DRAWER_FROM_NEW } from '../src/renderers/drawer-css.ts';
 import { FALLBACK_CSS as FALLBACK_FROM_NEW } from '../src/renderers/fallback-css.ts';
@@ -58,6 +59,7 @@ import {
 	DERIVE_MENU_CSS as DERIVE_MENU_FROM_STYLES,
 	DRAWER_CSS as DRAWER_FROM_STYLES,
 	FALLBACK_CSS as FALLBACK_FROM_STYLES,
+	MAINTENANCE_CSS as MAINTENANCE_FROM_STYLES,
 	SEARCHBOX_CSS as SEARCHBOX_FROM_STYLES,
 	SECTION_CSS as SECTION_FROM_STYLES,
 	SECTION_SHELL_CSS as SECTION_SHELL_FROM_STYLES,
@@ -115,6 +117,10 @@ void test('styles.ts 与组件目录里的是同一份（CARD_ACTION_CSS）', ()
 
 void test('styles.ts 与组件目录里的是同一份（SIBLING_GROUPS_CSS）', () => {
 	assert.equal(SIBLING_GROUPS_FROM_STYLES, SIBLING_GROUPS_FROM_NEW);
+});
+
+void test('styles.ts 与组件目录里的是同一份（MAINTENANCE_CSS，issue #87）', () => {
+	assert.equal(MAINTENANCE_FROM_STYLES, MAINTENANCE_FROM_NEW);
 });
 
 void test('styles.ts 与组件目录里的是同一份（STATUS_BUTTON_CSS）', () => {

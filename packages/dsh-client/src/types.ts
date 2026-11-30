@@ -44,6 +44,7 @@ export type {
 	TemplateRef,
 	TemplateSummary,
 	Workspace,
+	WorkspaceInfo,
 } from '@taskboard/contracts';
 
 /**

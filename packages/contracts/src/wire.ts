@@ -202,6 +202,33 @@ export interface StateData {
 	readonly kinds?: readonly KindSummary[];
 }
 
+/**
+ * `GET /api/workspace-info` 的 `data` —— **只读**的「数据在哪」信息。
+ *
+ * 用途只有一个（issue #87 / 讨论 #83 第 7 条）：用户在界面上截图这块，
+ * 告诉 AI「我要清理这个空间」，AI 据此自己去找、自己去执行。
+ *
+ * ⚠ 这里**没有任何写能力**：没有删除回调、没有可执行脚本、没有工具。
+ *   端点本身也只接受 `GET`，`POST` / `DELETE` 一律 405。
+ *
+ * ⚠ 三个字段都**不是** `StateData` 的一部分：路径和计数会随实现 / 写入变化，
+ *   塞进 `/api/state` 会让「一次拿全量」的语义混进「环境事实」。
+ *   单独端点 = 只有打开空间折叠栏时才值得关心的东西（也是给 AI 读的原文）。
+ */
+export interface WorkspaceInfo {
+	/**
+	 * 数据库文件的**绝对路径**。
+	 *
+	 * 空串 = 当前存储实现没有文件（比如内存实现）—— 客户端必须显示「没有文件路径」
+	 * 而不是照着空串去找。文件型实现（SQLite）必须给绝对路径。
+	 */
+	readonly path: string;
+	/** 这个信息属于哪个工作空间。 */
+	readonly workspaceId: string;
+	/** 该空间**当前可见**的卡片数（不含墓碑）—— 供 AI 和界面计数核对。 */
+	readonly cardCount: number;
+}
+
 /** 失败信封。 */
 export interface FailEnvelope {
 	readonly ok: false;

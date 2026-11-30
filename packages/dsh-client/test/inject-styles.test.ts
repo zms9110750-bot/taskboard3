@@ -212,6 +212,8 @@ describe('injectStyles() 逐段哨兵', () => {
 		'DERIVE_MENU_CSS',
 		'CARD_ACTION_CSS',
 		'SIBLING_GROUPS_CSS',
+		/* issue #87：工作空间面板的「数据与清理」区块。 */
+		'MAINTENANCE_CSS',
 	];
 
 	it('⭐ 注入表覆盖全部预期段（顺序不变）', () => {

@@ -15,7 +15,7 @@ import { createSqliteStore } from '@taskboard/store';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import { after, before, beforeEach, describe, it } from 'node:test';
 
 import { createTaskboard, type Taskboard } from '@taskboard/core';
@@ -334,6 +334,104 @@ describe('GET /api/state', () => {
 			off();
 		}
 	});});
+
+describe('GET /api/workspace-info', () => {
+	/** 建一个空间，返回 id（名字唯一：dataDir 跨用例共用）。 */
+	let infoSeq = 0;
+	async function makeSpace(): Promise<string> {
+		infoSeq += 1;
+		const created = await taskboard.createWorkspace(`数据信息-${String(infoSeq)}`);
+		assert.equal(created.ok, true);
+		if (!created.ok) throw new Error('建空间失败');
+		return created.workspace.id;
+	}
+
+	it('⭐ 返回 path / workspaceId / cardCount，且 path 是绝对路径', async () => {
+		const id = await makeSpace();
+		const template = anyTemplate();
+		for (const title of ['第一张', '第二张', '第三张']) {
+			const made = await taskboard.create({
+				workspaceId: id,
+				templateRef: template.ref,
+				title,
+				actor: 'user',
+				origin: 'panel',
+			});
+			assert.equal(made.ok, true, `建卡失败：${JSON.stringify(made)}`);
+		}
+
+		const out = await call(depsOf({ defaultWorkspaceId: async () => id }), {
+			url: `${ROUTE_PREFIX}/api/workspace-info`,
+		});
+		assert.equal(out.status, 200, out.raw);
+		const payload = out.json as {
+			ok: boolean;
+			data: { path: string; workspaceId: string; cardCount: number };
+		};
+		assert.equal(payload.ok, true);
+		assert.equal(payload.data.workspaceId, id);
+		assert.equal(payload.data.cardCount, 3);
+		/*
+		 * ⚠ 断言的是**绝对路径**，不是「非空」：界面上要显示给 AI 照着找文件。
+		 *   相对路径在别的进程 cwd 下就是错的 —— 破坏性验证（把端点 path 改成
+		 *   空串）会让这条变红。
+		 */
+		assert.ok(isAbsolute(payload.data.path), `path 必须是绝对路径，实际：${JSON.stringify(payload.data.path)}`);
+		assert.ok(payload.data.path.endsWith('taskboard3.db'), payload.data.path);
+	});
+
+	it('?workspace= 覆盖默认空间', async () => {
+		const a = await makeSpace();
+		const b = await makeSpace();
+		const out = await call(depsOf({ defaultWorkspaceId: async () => a }), {
+			url: `${ROUTE_PREFIX}/api/workspace-info?workspace=${encodeURIComponent(b)}`,
+		});
+		const payload = out.json as { data: { workspaceId: string } };
+		assert.equal(payload.data.workspaceId, b);
+	});
+
+	it('⭐ 不存在的空间 ⇒ 既有错误信封（404 + WORKSPACE_NOT_FOUND）', async () => {
+		const out = await call(depsOf(), {
+			url: `${ROUTE_PREFIX}/api/workspace-info?workspace=NOPE`,
+		});
+		assert.equal(out.status, 404, out.raw);
+		const payload = out.json as { ok: boolean; code: string; message: string };
+		assert.equal(payload.ok, false);
+		assert.equal(payload.code, 'WORKSPACE_NOT_FOUND');
+		assert.ok(payload.message.includes('不存在'), payload.message);
+	});
+
+	it('只读：POST ⇒ 405（没有清理 / 写入入口）', async () => {
+		const out = await call(depsOf(), {
+			method: 'POST',
+			url: `${ROUTE_PREFIX}/api/workspace-info`,
+		});
+		assert.equal(out.status, 405);
+		assert.equal(out.headers.allow, 'GET');
+	});
+
+	it('墓碑不计入 cardCount（与界面「共 N 条」同口径）', async () => {
+		const id = await makeSpace();
+		const template = anyTemplate();
+		const made = await taskboard.create({
+			workspaceId: id,
+			templateRef: template.ref,
+			title: '会被删的卡',
+			actor: 'user',
+			origin: 'panel',
+		});
+		assert.equal(made.ok, true);
+		if (!made.ok) return;
+		const removed = await taskboard.remove(id, made.card.id, 'user');
+		assert.equal(removed.ok, true);
+
+		const out = await call(depsOf({ defaultWorkspaceId: async () => id }), {
+			url: `${ROUTE_PREFIX}/api/workspace-info`,
+		});
+		const payload = out.json as { data: { cardCount: number } };
+		assert.equal(payload.data.cardCount, 0);
+	});
+});
 
 describe('POST /api/workspaces', () => {
 	it('建空间成功 ⇒ 201', async () => {

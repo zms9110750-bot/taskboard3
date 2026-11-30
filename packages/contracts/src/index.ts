@@ -80,7 +80,17 @@ export type {
 	TemplateSummary,
 	ToolPolicyView,
 	Workspace,
+	WorkspaceInfo,
 } from './wire.ts';
+
+/*
+ * 存储实现的只读检查面（issue #87）。
+ *
+ * ⚠ **不是** `CardStore` 端口的一部分 —— 路径是存储实现细节，不是领域概念。
+ *   生产方 `@taskboard/store` 在自己的返回值上暴露；消费方 `@taskboard/dsh`
+ *   用交叉类型探测，缺字段就降级。
+ */
+export type { StoreInspection } from './store-inspection.ts';
 
 /*
  * 消息类型（讨论 #8 §5：消息类型属契约，总线属卡层，SSE 属传输层）。

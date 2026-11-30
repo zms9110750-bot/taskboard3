@@ -24,6 +24,7 @@ import type {
 	PermissionLevels as WirePermissionLevels,
 	PermissionSnapshot,
 	RenderCheckResult,
+	WorkspaceInfo,
 } from '@taskboard/contracts';
 import type {
 	ActionResult,
@@ -264,6 +265,21 @@ export interface TaskboardApi {
 	/** 取消归档（同样幂等）。 */
 	unarchiveWorkspace(id: string): Promise<ArchiveResult>;
 	/**
+	 * 读「数据在哪、这个空间多少卡」——**只读**信息，给界面展示、给 AI 看。
+	 *
+	 * 契约（`GET /workspace-info?workspace=<id>`，issue #87）：
+	 *
+	 * ```
+	 * → { ok:true, data:{ path, workspaceId, cardCount } }
+	 * ```
+	 *
+	 * ⚠ **没有任何写能力**：服务端只接受 `GET`。不要把这里接成「清理」入口 ——
+	 *   用户裁定 tool 里也不存在清理能力。
+	 *
+	 * @param workspaceId 省略 = 服务端按默认空间策略回落
+	 */
+	getWorkspaceInfo(workspaceId?: string): Promise<WorkspaceInfo>;
+	/**
 	 * 点一个状态按钮。
 	 *
 	 * ## ⚠ 发的是**顶层 `to`**，不是 `action` 对象
@@ -454,6 +470,13 @@ export function createApi(fetchImpl?: FetchLike): TaskboardApi {
 			return request<ArchiveResult>(`workspaces/${encodeURIComponent(id)}/unarchive`, {
 				method: 'POST',
 			});
+		},
+		async getWorkspaceInfo(workspaceId) {
+			/* query 名是 `workspace`（与 `getState` 同一个服务端读法），不是 `workspaceId`。 */
+			return request<WorkspaceInfo>(
+				'workspace-info',
+				workspaceId === undefined ? undefined : { query: { workspace: workspaceId } },
+			);
 		},
 		async patchCard(input) {
 			/*

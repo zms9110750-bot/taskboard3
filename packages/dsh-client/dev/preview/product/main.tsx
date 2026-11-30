@@ -183,6 +183,19 @@ function fakeApi(): TaskboardApi {
 			CALLS.push({ method: 'unarchiveWorkspace', args: id });
 			return setArchivedInPreview(id, false);
 		},
+		/*
+		 * 「数据与清理」区块（issue #87）—— 预览里给一份像真的只读信息，
+		 * 这样点开空间折叠栏能看到真实的排版（路径 / 空间 id / 卡数）。
+		 */
+		async getWorkspaceInfo(workspaceId?: string) {
+			CALLS.push({ method: 'getWorkspaceInfo', args: workspaceId });
+			const target = workspaceId ?? SPACES[0]?.id ?? '';
+			return {
+				path: 'C:\\Users\\dev\\AppData\\Roaming\\deepseek-harness\\taskboard3\\taskboard3.db',
+				workspaceId: target,
+				cardCount: cardsOf(target).length,
+			};
+		},
 		async act(input) {
 			CALLS.push({ method: 'act', args: input });
 			throw new Error('预览没接动作');
