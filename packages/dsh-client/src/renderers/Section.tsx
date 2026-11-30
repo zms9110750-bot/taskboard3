@@ -1,15 +1,19 @@
 /**
- * 卡片正文里的**一个章节**：章节名 + 内容。本文件做两件事 ——
+ * 卡片正文里的**一个章节**：章节名 + 内容。本文件只做两件事 ——
  * **搭外壳**（`SectionShell`）+ **查表**（`rendererOf(view.kind)`）。
  *
- * ## ⚠ 本文件里还住着 text / markdown 的实现
+ * ## 具体 action 的渲染在哪（issue #73）
  *
- * #74 已经把「契约」定成三阶段接口（`ContentRenderer`），三个实现现在是
- * `textRenderer` / `markdownRenderer`（本文件底部）/ `askRenderer`
- * （`builtin-renderers.tsx` 里的薄适配）。
+ * ```
+ * renderers/content/
+ * ├─ text/index.tsx       text 的三阶段
+ * ├─ markdown/index.tsx   markdown 的三阶段
+ * ├─ ask/index.tsx        ask 的三阶段（唯一一份实现）
+ * └─ registry.ts          ← 清单 → 实现，唯一一处注册
+ * ```
  *
- * **#73 会把这两个实现搬去 `renderers/content/{text,markdown}/index.tsx`**，
- * 本文件只剩「外壳 + 查表」。在那之前，下面这半页仍是「分派 + 实现同居」的老结构。
+ * ⇒ 本文件**没有任何具体 action 的渲染代码**；新增 action 只需新建目录 + 在
+ *   `registry.ts` 注册一行，`Section.tsx` 一个字都不用动。
  *
  * ## 判决在 `pure/section.ts`，组件只画
  *
@@ -32,31 +36,24 @@
  *
  * ## markdown 的解析在别处
  *
- * 章节内容只把源码交给 `<Markdown source={…} />`；解析（marked + GFM）与白名单
- * 净化在 `pure/markdown-tokens.ts`（用户 `2026-11-10` 要求「找正规的 md 渲染器」）。
- * **本文件永远不用 `dangerouslySetInnerHTML`** —— 文字一律走子节点，结构上没有注入这条路。
+ * 章节内容只把源码交给 `content/markdown/index.tsx` 的 `<Markdown source={…} />`；
+ * 解析（marked + GFM）与白名单净化在 `pure/markdown-tokens.ts`（用户 `2026-11-10`
+ * 要求「找正规的 md 渲染器」）。**全链路不用 `dangerouslySetInnerHTML`**
+ * —— 文字一律走子节点，结构上没有注入这条路。
  */
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import {
 	canEditOf,
 	jsonPreviewOf,
 	sectionViewOf,
 	type AskAction,
-	type MarkdownSectionView,
 	type SectionKind,
 	type SectionView,
-	type TextSectionView,
 } from '../pure/section.ts';
 import type { CardSection } from '../types.ts';
-import {
-	rendererOf,
-	type ContentRenderer,
-	type ContentRendererProps,
-	type RegisteredRenderer,
-} from '../render-registry.ts';
-import { Markdown } from './Markdown.tsx';
+import { rendererOf, type ContentRendererProps, type RegisteredRenderer } from '../render-registry.ts';
 import { SectionShell } from './SectionShell.tsx';
 
 /** 组件属性（任务描述给的那一份，一个不多一个不少）。 */
@@ -292,315 +289,3 @@ function UnknownBlock(props: { readonly title: string; readonly json: string }):
 		</div>
 	);
 }
-
-/* ══════════════════════════════════════════════════════════
-   text / markdown 的三阶段实现（用户 2026-11-21 采纳）
-
-   ⚠ #73 会把这一整段搬去 `renderers/content/{text,markdown}/index.tsx`，
-     本文件只留「外壳 + 查表」。现在它和分派同居 —— 正是 #73 要解决的问题。
-   ══════════════════════════════════════════════════════════ */
-
-/**
- * `text` 的 payload —— 就是 `sectionViewOf()` 对 text payload 的渲染决定。
- *
- * 不是卡上的原始 payload：脏数据怎么解释只有 `pure/section.ts` 一处真值（见
- * `render-registry.ts` 里 `ContentRendererProps.payload` 的说明）。
- */
-export type TextPayload = TextSectionView;
-
-/**
- * 这个 view 是不是 text 的。
- *
- * @param view 章节视图（纯函数判完的）
- */
-export function isTextPayload(view: SectionView): view is TextPayload {
-	return view.kind === 'text';
-}
-
-/** 父层没接线 / 冻结期共用的只读形状 —— **保留框**（候选 2）。 */
-function ReadOnlyText(props: {
-	readonly view: TextPayload;
-	/** 这一帧属于哪个阶段（`data-section-phase`，预览/测试用的稳定钩子）。 */
-	readonly phase: 'create' | 'active' | 'ended';
-}): ReactNode {
-	return (
-		<div className="tb3-sec__field">
-			<textarea
-				className="tb3-sec__textarea is-readonly"
-				value={props.view.value}
-				placeholder={props.view.placeholder}
-				rows={Math.max(2, props.view.value.split('\n').length)}
-				readOnly
-				data-section-phase={props.phase}
-			/>
-		</div>
-	);
-}
-
-/** 正文 / 灰字的本地草稿句柄（`edit` 与 `interact` 各持一份，互不影响）。 */
-interface TextDrafts {
-	/** 正文框当前文字。 */
-	readonly value: string;
-	/** 灰字输入框当前文字。 */
-	readonly placeholder: string;
-	readonly onValueFocus: () => void;
-	readonly onValueChange: (next: string) => void;
-	readonly onValueBlur: () => void;
-	readonly onPlaceholderFocus: () => void;
-	readonly onPlaceholderChange: (next: string) => void;
-	readonly onPlaceholderBlur: () => void;
-}
-
-/**
- * 受控草稿：服务端回声会同步进草稿，但**正在输入的那一格不被覆盖**。
- *
- * @param view 这一帧的 payload
- * @param onPatch 要合并进 payload 的字段（`undefined` = 父层没接线，失焦不写）
- */
-function useTextDrafts(
-	view: TextPayload,
-	onPatch: ((fields: Readonly<Record<string, unknown>>) => void) | undefined,
-): TextDrafts {
-	const [draft, setDraft] = useState(view.value);
-	const [placeholderDraft, setPlaceholderDraft] = useState(view.placeholder);
-	const valueFocused = useRef(false);
-	const placeholderFocused = useRef(false);
-
-	useEffect(() => {
-		if (!valueFocused.current) setDraft(view.value);
-	}, [view.value]);
-	useEffect(() => {
-		if (!placeholderFocused.current) setPlaceholderDraft(view.placeholder);
-	}, [view.placeholder]);
-
-	return {
-		value: draft,
-		placeholder: placeholderDraft,
-		onValueFocus: () => {
-			valueFocused.current = true;
-		},
-		onValueChange: setDraft,
-		onValueBlur: () => {
-			valueFocused.current = false;
-			if (draft !== view.value) onPatch?.({ value: draft });
-		},
-		onPlaceholderFocus: () => {
-			placeholderFocused.current = true;
-		},
-		onPlaceholderChange: setPlaceholderDraft,
-		onPlaceholderBlur: () => {
-			placeholderFocused.current = false;
-			if (placeholderDraft !== view.placeholder) onPatch?.({ placeholder: placeholderDraft });
-		},
-	};
-}
-
-/**
- * `props.onChange`（章节 id + patch）→ `onPatch`（只有 patch）。
- *
- * @param props 渲染器的 props
- */
-function patchHandlerOf(
-	props: ContentRendererProps<TextPayload>,
-): ((fields: Readonly<Record<string, unknown>>) => void) | undefined {
-	const change = props.onChange;
-	if (change === undefined) return undefined;
-	return (fields) => {
-		change(props.sectionId, fields);
-	};
-}
-
-/**
- * 可编辑期（草稿 / 建卡）：正文框 + 灰字折叠区（候选 3）。
- *
- * @param props payload / sectionId / onChange
- */
-function TextEdit(props: ContentRendererProps<TextPayload>): ReactNode {
-	const view = props.payload;
-	const onPatch = patchHandlerOf(props);
-	const drafts = useTextDrafts(view, onPatch);
-
-	/* 父层没接线（`onChange` 缺省）时不假装能改 —— 和冻结态同一个只读形状。 */
-	if (onPatch === undefined) return <ReadOnlyText view={view} phase="create" />;
-
-	return (
-		<div className="tb3-sec__field">
-			<textarea
-				className="tb3-sec__textarea"
-				value={drafts.value}
-				rows={Math.max(2, drafts.value.split('\n').length)}
-				onFocus={drafts.onValueFocus}
-				onChange={(event) => {
-					drafts.onValueChange(event.target.value);
-				}}
-				onBlur={drafts.onValueBlur}
-				data-section-phase="create"
-			/>
-			<details className="tb3-sec__decl">
-				<summary>
-					声明（灰字）：
-					{drafts.placeholder === '' ? '（未设置）' : drafts.placeholder}
-				</summary>
-				<input
-					className="tb3-sec__decl-input"
-					value={drafts.placeholder}
-					placeholder="清空正文后，框里显示这句灰字"
-					onFocus={drafts.onPlaceholderFocus}
-					onChange={(event) => {
-						drafts.onPlaceholderChange(event.target.value);
-					}}
-					onBlur={drafts.onPlaceholderBlur}
-				/>
-			</details>
-		</div>
-	);
-}
-
-/**
- * 交互期（进行 / 搁置）：单框 + 灰字 = `placeholder`（候选 1）。
- *
- * @param props payload / sectionId / onChange
- */
-function TextInteract(props: ContentRendererProps<TextPayload>): ReactNode {
-	const view = props.payload;
-	const onPatch = patchHandlerOf(props);
-	const drafts = useTextDrafts(view, onPatch);
-
-	if (onPatch === undefined) return <ReadOnlyText view={view} phase="active" />;
-
-	return (
-		<div className="tb3-sec__field">
-			<textarea
-				className="tb3-sec__textarea"
-				value={drafts.value}
-				placeholder={view.placeholder}
-				rows={Math.max(2, drafts.value.split('\n').length)}
-				onFocus={drafts.onValueFocus}
-				onChange={(event) => {
-					drafts.onValueChange(event.target.value);
-				}}
-				onBlur={drafts.onValueBlur}
-				data-section-phase="active"
-			/>
-		</div>
-	);
-}
-
-/**
- * 冻结期（终结态）：只读 `textarea`（候选 2）。
- *
- * @param props payload
- */
-function TextFreeze(props: ContentRendererProps<TextPayload>): ReactNode {
-	return <ReadOnlyText view={props.payload} phase="ended" />;
-}
-
-/**
- * `text` 的渲染器 —— 注册表里 `text` 这一项。
- *
- * 类型是 `ContentRenderer<TextPayload>`：payload 具体、三个阶段各自签名，
- * 漏一个阶段（`freeze` 必填）或把 payload 写回 `unknown` 都编译不过。
- */
-export const textRenderer: ContentRenderer<TextPayload> = {
-	edit: TextEdit,
-	interact: TextInteract,
-	freeze: TextFreeze,
-};
-
-/* ── markdown ── */
-
-/** `markdown` 的 payload —— `sectionViewOf()` 对 markdown payload 的渲染决定。 */
-export type MarkdownPayload = MarkdownSectionView;
-
-/**
- * 这个 view 是不是 markdown 的。
- *
- * @param view 章节视图（纯函数判完的）
- */
-export function isMarkdownPayload(view: SectionView): view is MarkdownPayload {
-	return view.kind === 'markdown';
-}
-
-/**
- * 只读渲染 —— `freeze` 用，`edit` 的预览分支也用它（同一套渲染，不抄两遍）。
- *
- * @param props 这一帧的 payload
- */
-function MarkdownReadOnly(props: { readonly view: MarkdownPayload }): ReactNode {
-	if (props.view.empty) {
-		return <div className="tb3-sec__placeholder">{props.view.placeholder}</div>;
-	}
-	return <Markdown source={props.view.source} />;
-}
-
-/**
- * 可编辑期（建卡 / 草稿）：源码框 + 「查看预览」。
- *
- * ⚠ 只有 **`edit`** 可编辑（契约 `02-action.md:263-265`：create = 源码框 + 查看预览；
- *   active / ended 都是**只读渲染**）。不能只看「有没有 onChange」—— 那样 active
- *   也会变成源码框，所以「哪个阶段」由注册表（`Section`）判，本函数只负责画。
- *
- * @param props payload / sectionId / onChange
- */
-function MarkdownEdit(props: ContentRendererProps<MarkdownPayload>): ReactNode {
-	const view = props.payload;
-	const change = props.onChange;
-	const [preview, setPreview] = useState(false);
-
-	/* 父层没接线 ⇒ 不假装能改，和冻结态同一个只读形状。 */
-	if (change === undefined) return <MarkdownReadOnly view={view} />;
-
-	return (
-		<div className="tb3-sec__field">
-			{preview ? (
-				<MarkdownReadOnly view={view} />
-			) : (
-				<textarea
-					className="tb3-sec__textarea is-mono"
-					value={view.source}
-					placeholder={view.placeholder}
-					rows={Math.max(4, view.source.split('\n').length)}
-					onChange={(event) => {
-						/*
-						 * ⚠ 字段名必须是 `value`（markdownSchema 是 `{ value, placeholder }`）。
-						 * 之前写的是 `source` —— 那是**渲染视图**的字段名，不是 payload 字段，
-						 * 写进去等于丢数据（网页级 DOM 测试抓到的）。
-						 */
-						change(props.sectionId, { value: event.target.value });
-					}}
-					data-section-phase="create"
-				/>
-			)}
-			<div className="tb3-sec__actions">
-				<button
-					type="button"
-					className="ghost-btn"
-					onClick={() => {
-						setPreview(!preview);
-					}}
-				>
-					{preview ? '← 回源码' : '查看预览'}
-				</button>
-			</div>
-		</div>
-	);
-}
-
-/**
- * 冻结期（终结态 / 交互期）：只读渲染。
- *
- * @param props payload
- */
-function MarkdownFreeze(props: ContentRendererProps<MarkdownPayload>): ReactNode {
-	return <MarkdownReadOnly view={props.payload} />;
-}
-
-/**
- * `markdown` 的渲染器 —— 注册表里 `markdown` 这一项。
- *
- * 注意**没有 `interact`**：交互期 / 终结态都是只读渲染，阶段选择下沉到 `freeze`。
- */
-export const markdownRenderer: ContentRenderer<MarkdownPayload> = {
-	edit: MarkdownEdit,
-	freeze: MarkdownFreeze,
-};

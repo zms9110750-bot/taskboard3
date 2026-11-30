@@ -86,7 +86,7 @@ function App(): React.ReactNode {
 		<div className="mdp tb3w-root">
 			<h1 className="mdp-title">markdown · 三相位</h1>
 			<div className="mdp-sub">
-				用的是产品组件 <code>Section</code>（内部 <code>MarkdownBlock</code>）。三栏共享同一份 payload
+				用的是产品组件 <code>Section</code>（内部 <code>content/markdown</code>）。三栏共享同一份 payload
 				—— create 里改源码，active / ended 立刻跟着变。
 			</div>
 
