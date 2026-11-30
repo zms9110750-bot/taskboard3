@@ -1,0 +1,119 @@
+name: render-shot
+
+# 手动：渲染仓库里的一个页面 → 截图入库 → 可选在该 issue 发评论带效果图。
+#
+# 为什么不用 apt 的 chromium：ubuntu-latest 现在是 24.04，`chromium` 是 snap 包，
+# 在 CI 容器里装不上（snapd 不可用）。改用 Playwright 自带的 chromium。
+#
+# 图片为什么能进仓库：`.gitignore` 全局忽略 `*.png`，所以这里 `git add -f`。
+# 推到**当前 ref**（dispatcher 指定的分支），不改 main。
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: '仓库内路径：.svg 或 .html'
+        required: true
+      out:
+        description: '输出 PNG 路径（仓库内，如 docs/img/shot.png）'
+        required: true
+      width:
+        description: '视口宽'
+        required: false
+        default: '1200'
+      height:
+        description: '视口高'
+        required: false
+        default: '900'
+      issue:
+        description: '要发评论的 issue 编号（留空则只入库）'
+        required: false
+      comment:
+        description: '评论正文（留空则用默认标题）'
+        required: false
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: render-shot
+  cancel-in-progress: false
+
+jobs:
+  shot:
+    runs-on: ubuntu-latest
+    env:
+      SRC: ${{ inputs.source }}
+      OUT: ${{ inputs.out }}
+      W: ${{ inputs.width }}
+      H: ${{ inputs.height }}
+      ISSUE: ${{ inputs.issue }}
+      COMMENT: ${{ inputs.comment }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 安装 chromium
+        run: |
+          set -euo pipefail
+          npm i --no-save playwright@latest >/dev/null 2>&1
+          npx playwright install --with-deps chromium
+
+      - name: 渲染截图
+        run: |
+          set -euo pipefail
+          test -f "$SRC" || { echo "::error::找不到 $SRC"; exit 1; }
+          mkdir -p "$(dirname "$OUT")"
+
+          target="$SRC"
+          if [[ "$SRC" == *.svg ]]; then
+            # SVG 包一层白底 HTML：避免透明背景 + 保证按 viewBox 尺寸渲染
+            w=$(grep -o 'width="[0-9]*"' "$SRC" | head -n1 | grep -o '[0-9]*' || true)
+            h=$(grep -o 'height="[0-9]*"' "$SRC" | head -n1 | grep -o '[0-9]*' || true)
+            w=${w:-$W}; h=${h:-$H}
+            wrapper="$(dirname "$OUT")/.render-shot-wrapper.html"
+            printf '<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#fff}img{display:block}</style><img src="%s" width="%s" height="%s">' \
+              "$(realpath --relative-to="$(dirname "$OUT")" "$SRC")" "$w" "$h" > "$wrapper"
+            target="$wrapper"
+            W="$w"; H="$h"
+          fi
+
+          npx playwright screenshot \
+            --viewport-size="${W},${H}" \
+            --wait-for-timeout=1200 \
+            "file://$(realpath "$target")" "$OUT"
+
+          rm -f "$(dirname "$OUT")/.render-shot-wrapper.html" || true
+          ls -l "$OUT"
+
+      - name: 入库并推送
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f "$OUT"
+          if git diff --cached --quiet; then
+            echo "图片无变化，跳过提交"
+          else
+            git commit -m "shot: ${OUT}（render-shot 自动生成）"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: 发评论带效果图
+        if: ${{ inputs.issue != '' }}
+        run: |
+          set -euo pipefail
+          url="https://github.com/${GITHUB_REPOSITORY}/raw/${GITHUB_REF_NAME}/${OUT}"
+          title="${COMMENT:-## 效果图}"
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "$title
+
+![效果图]($url)
+
+> 由 \`render-shot\` 工作流生成：\`${SRC}\` → \`${OUT}\`（${W}×${H}）"
