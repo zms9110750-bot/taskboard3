@@ -492,7 +492,7 @@ pnpm install
 
 | 文件 | 拆解步骤在哪 |
 |---|---|
-| `core/src/bus.ts` | 文件头有 5 步 |
+| `core/src/bus.ts` | 文件头有 5 步（消息类型 `TaskboardMessage` 已迁 `@taskboard/contracts`；拆脚手架时连它一起删） |
 | `dsh/src/sse.ts` | 文件头指明跟 `bus.ts` 一起拆 |
 
 **设计目标不是「优雅」，是「可拆」。** 不要给它们加能力（比如往 `TaskboardMessage.type` 里塞新成员）。
