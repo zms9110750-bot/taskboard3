@@ -15,7 +15,7 @@ import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { injectStyles } from '../../../src/styles.ts';
-import { AskGroupCard } from '../../../src/renderers/content/ask/index.tsx';
+import { AskQuestionGroup } from '../../../src/renderers/content/ask/AskQuestionGroup.tsx';
 import { applyAskAction, sectionViewOf } from '../../../src/pure/section.ts';
 
 /* ══════════════════════════════════════════════════════════
@@ -306,7 +306,7 @@ export function ActiveColumn(props: {
 		<div className="as-col">
 			<div className="as-col__head">
 				<span className="as-col__name">active · askEditable</span>
-				<span className="as-col__note">填答案 —— 每组独立渲染（真 AskGroupCard）</span>
+				<span className="as-col__note">填答案 —— 每组独立渲染（真 AskQuestionGroup）</span>
 			</div>
 
 			{/*
@@ -316,13 +316,13 @@ export function ActiveColumn(props: {
 			 */}
 			{view.kind === 'ask' ? (
 				view.groups.map((group, index) => (
-					<AskGroupCard
+					<AskQuestionGroup
 						key={index}
-						sectionId={`preview-ask-${String(index)}`}
+						index={index}
 						group={group}
 						readonly={false}
-						onAsk={(_sectionId, action) => {
-							props.onAsk(applyAskAction(props.payload, index, action) as Record<string, unknown>);
+						onAsk={(groupIndex, action) => {
+							props.onAsk(applyAskAction(props.payload, groupIndex, action) as Record<string, unknown>);
 						}}
 					/>
 				))
@@ -348,7 +348,7 @@ export function EndedColumn(props: {
 	 * ⚠ 这里原来是一套**手写的假组件**（`as-readonly__option` 之类），
 	 * 跟产品完全脱钩 —— 所以冻结态的选中项左边框在它身上根本不生效。
 	 *
-	 * 现在直接喂真 `AskGroupCard` + `readonly`：冻结态长什么样由产品决定。
+	 * 现在直接喂真 `AskQuestionGroup` + `readonly`：冻结态长什么样由产品决定。
 	 */
 	const view = sectionViewOf(props.payload);
 
@@ -356,12 +356,12 @@ export function EndedColumn(props: {
 		<div className="as-col">
 			<div className="as-col__head">
 				<span className="as-col__name">ended</span>
-				<span className="as-col__note">只读展示结果 —— 可刮取复制（真 AskGroupCard readonly）</span>
+				<span className="as-col__note">只读展示结果 —— 可刮取复制（真 AskQuestionGroup readonly）</span>
 			</div>
 
 			{view.kind === 'ask' ? (
 				view.groups.map((group, index) => (
-					<AskGroupCard key={index} sectionId={`preview-ended-${String(index)}`} group={group} readonly />
+					<AskQuestionGroup key={index} index={index} group={group} readonly />
 				))
 			) : (
 				<div className="as-note">夹具不是 ask 形态（预览数据写错了）</div>
@@ -456,7 +456,7 @@ function App(): React.ReactNode {
 			 */}
 			<h1 className="as-title">ask · 三相位</h1>
 			<div className="as-sub">
-				产品组件 <code>AskGroupCard</code>。create 是问卷编辑器，active 可作答，ended 只读。
+				产品组件 <code>AskQuestionGroup</code>。create 是问卷编辑器，active 可作答，ended 只读。
 				三栏 + 下面 JSON 面板共用同一份数据。
 			</div>
 
