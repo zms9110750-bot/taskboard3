@@ -425,6 +425,7 @@ Test-Path node_modules/@deepseek-ai/cordis/lib/types/index.d.ts
    ├─ contracts/           ⭐ 跨包契约：8 个 DI 服务名 + wire DTO + `ValidationPort`（零运行时依赖、零 @taskboard 依赖）
    ├─ protocol/            九状态 / 六关系 / 错误码 / 转移判定
    ├─ core/                卡 / 模板 / 搜索 / 状态转移 / 存储端口 / 工具档位策略 / bus(临时)
+   │                       （`src/index.ts` 只做装配 + re-export；实现按簇在 `src/board/`）
    ├─ tools/               AI 工具定义层（MCP / DSH 通用，只调 core）
    ├─ store/               存储：SQLite 实现（sqlite.ts）+ 默认实现插件行（index.ts），一个包两簇
    ├─ dsh-core/            Host 侧公共设施
@@ -432,6 +433,7 @@ Test-Path node_modules/@deepseek-ai/cordis/lib/types/index.d.ts
    ├─ dsh-agent-guard/     DSH 专属：agent 工具档位守卫 + `GET /api/tools`
    ├─ dsh-agent-loop/      DSH 专属：未读上下文注入 + 无人值守工作泵（#9 动机 1；裁定见 `docs/ARCHIVE.md` §5）
    ├─ dsh/                 Host 半边（HTTP + 命令 + SSE(临时)）
+   │                       （路由按组在 `src/http/`；`src/http.ts` 是 29 行转发层）
    ├─ dsh-client/          客户端 UI·通用链（右侧工作区 + 侧栏 + 输入框 + 悬停浮层 + 领卡档位）
    ├─ dsh-permissions/     客户端 UI·权限链（工具权限页 + 模板授权 + 组图 + composer 权限框；Host 半 inj 守卫服务，守卫行不在则整行不激活）
    └─ bundle/              ⭐ bundle 壳：`cordis.patch.yml` 里 insert 若干行
