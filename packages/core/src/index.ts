@@ -24,7 +24,7 @@
  */
 
 import type { Failure } from '@taskboard/protocol';
-import { DRAFT, ErrorCode, failure, labelOf, type Actor, type TaskState } from '@taskboard/protocol';
+import { DRAFT, ErrorCode, TaskState, failure, labelOf, type Actor } from '@taskboard/protocol';
 import { z } from 'zod';
 
 import type { Card, CardId, CardSection, CardUnread, WorkspaceId } from './card.ts';
@@ -600,6 +600,23 @@ export interface Taskboard {
 	setAiStateChangeAllowed(allowed: boolean): Promise<void>;
 
 	/* ── 写 ── */
+	/**
+	 * 建卡。
+	 *
+	 * ## 取代（issue #86，用户 `2026-11-30`）
+	 *
+	 * > 取代不能撤销。如果不是终结态，则变为取消姿态。可以链取代。
+	 * > 因为本质上就是创建一个新卡，并描述了一个关系。并且取代可以同时取代多目标。
+	 *
+	 * `relations.links` 里每一条 `supersedes`：
+	 * · 新卡历史补一条 `action: 'supersede'`（`detail.superseded` = 旧卡编号）；
+	 * · 旧卡**非终结态** ⇒ 置「取消」，历史 `actor: 'system'` +
+	 *   `detail.reason: 'superseded'`（联 `supersededBy`）；
+	 * · 旧卡**已是终结态** ⇒ 状态不变（不重复写）；
+	 * · 多目标 / 链式都天然支持（关系是数组，每次建卡各自级联）。
+	 *
+	 * ⚠ **没有撤销入口**：本接口不提供「解除取代」，`update` 也碰不到 `relations`。
+	 */
 	create(input: CreateInput): Promise<CreateResult>;
 	/**
 	 * 按 **JSON Pointer 路径**替换卡的内容（tool contract v2）。
@@ -1247,6 +1264,71 @@ export function createTaskboard(options: TaskboardOptions): Taskboard {
 		return created;
 	};
 
+	/* ────────────────────── 取代级联（issue #86） ────────────────────── */
+
+	/**
+	 * 把被取代的卡里**非终结态**的那些置「取消」（幂等：已终结的不再写）。
+	 *
+	 * 用户 `2026-11-30`：
+	 * > 取代不能撤销。如果不是终结态，则变为取消姿态。可以链取代。
+	 * > 因为本质上就是创建一个新卡，并描述了一个关系。并且取代可以同时取代多目标。
+	 *
+	 * ## 三条实现约束
+	 *
+	 * ① **作者是 `system`**：状态变化是取代的**级联**，不是人 / AI 直接改的
+	 *    （与 `recompute` 同一口径，用户 `2026-11-23`「改卡状态的角色还有一个系统」）。
+	 * ② **历史 detail 记 `reason: 'superseded'` + `supersededBy`** —— 这是
+	 *    「历史里能看出是取代导致的」的落地（`action` 仍是 `transition`，
+	 *    UI 的 history 面板照常渲染成一句状态变化，不会因为多一个 action 而空白）。
+	 * ③ **清空 `holders`**：卡已终结，持有者不能继续占「一次一张」配额
+	 *    （与 `transitionCard` 进终结态时同一条理由）。
+	 *
+	 * ## 为什么在 `create` 里调（先建新卡，再置旧卡）
+	 *
+	 * 「本质上是创建一个新卡，并描述了一个关系」⇒ 新卡 + 边是**主操作**，
+	 * 旧卡的状态是**从属结果**。先落新卡：万一中途失败，关系边仍然在，
+	 * 被取代的旧卡最多是「还没被置取消」—— 比「旧卡没了、新卡没建成」好收拾。
+	 *
+	 * ⚠ 级联**不做撤销入口**（用户：「取代不能撤销」）—— 这里也不提供反函数。
+	 */
+	const cancelSuperseded = async (
+		workspaceId: WorkspaceId,
+		newCardId: CardId,
+		targetIds: readonly CardId[],
+	): Promise<readonly Card[]> => {
+		const changed: Card[] = [];
+
+		for (const targetId of targetIds) {
+			const cards = load(workspaceId);
+			const target = findCard(cards, targetId);
+			if (target === undefined || target.deleted) continue;
+			/* 「如果不是终结态」⇒ 终结态保持不变（成功 / 失败 / 取消 / 拒绝都不动）。 */
+			if (isEndedCard(target)) continue;
+
+			const at = now();
+			const cancelled = withHistory(
+				{ ...target, status: TaskState.CANCELED, holders: [] },
+				{
+					at,
+					action: 'transition',
+					actor: 'system',
+					detail: {
+						from: target.status,
+						to: TaskState.CANCELED,
+						reason: 'superseded',
+						supersededBy: newCardId,
+					},
+				},
+			);
+			await persist(workspaceId, cancelled);
+			changed.push(cancelled);
+			/* 状态变了 ⇒ 父卡要跟着重算（与 `transition` 同一条规则）。 */
+			await recomputeUpward(workspaceId, cancelled.id);
+		}
+
+		return changed;
+	};
+
 	return {
 		/* ── 工作空间 ── */
 		listWorkspaces(includeArchived = false) {
@@ -1633,10 +1715,37 @@ export function createTaskboard(options: TaskboardOptions): Taskboard {
 			});
 			if (!built.ok) return built;
 
-			await persist(input.workspaceId, built.card);
+			/*
+			 * 取代（issue #86）：先落新卡 + 关系边，再把被取代的**非终态**卡置「取消」。
+			 * 新卡的历史里补一条 `supersede` —— UI 的 history 面板已经认这个 action
+			 * （`dsh-client/src/pure/card-detail.ts` 的 `case 'supersede'`）。
+			 * 这一步是**不可撤销**的：没有「解除取代」的入口（也没有反函数）。
+			 */
+			const supersededIds = built.card.relations.links
+				.filter((link) => link.label === 'supersedes')
+				.map((link) => link.to);
+
+			let card = built.card;
+			if (supersededIds.length > 0) {
+				const at = now();
+				for (const targetId of supersededIds) {
+					card = withHistory(card, {
+						at,
+						action: 'supersede',
+						actor: input.actor,
+						detail: { superseded: targetId },
+					});
+				}
+			}
+
+			await persist(input.workspaceId, card);
+			if (supersededIds.length > 0) {
+				await cancelSuperseded(input.workspaceId, card.id, supersededIds);
+			}
+
 			return {
 				ok: true,
-				card: built.card,
+				card,
 				...(built.warnings === undefined ? {} : { warnings: built.warnings }),
 			};
 		},

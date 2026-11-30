@@ -216,7 +216,8 @@ export function createCreateTool(deps: ToolDeps): ReturnType<typeof defineTool> 
 					},
 					description:
 						'关系数组：[{ type, to }]。type = parent / dependsOn / supersedes / constrains / related / references。' +
-						'dependsOn 的目标必须全部「成功」下游才能领取（失败 / 取消 / 拒绝都算不成功，系统会给下游自动建「阻碍」）。',
+						'dependsOn 的目标必须全部「成功」下游才能领取（失败 / 取消 / 拒绝都算不成功，系统会给下游自动建「阻碍」）；' +
+						'supersedes 会把非终结态的旧卡自动置「取消」（不可撤销，可链式、可多目标）。',
 				},
 				kind: {
 					type: 'string',
