@@ -28,7 +28,7 @@ import { join } from 'node:path';
 import { describe, it, before, after } from 'node:test';
 
 import { BASE_TOOLS, createTaskboard, type Taskboard } from '@taskboard/core';
-import { createSqliteStore } from '@taskboard/io';
+import { createSqliteStore } from '@taskboard/store';
 
 import { createAgentGuardTools } from '../src/tools.ts';
 import { readToolGuardLevelOf, writeToolGuardLevel, type ToolGuardKv } from '../src/tool-guard.ts';

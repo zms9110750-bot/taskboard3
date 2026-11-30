@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "任务板 · 存储",
-    "description": "任务板唯一可替换的一层：把内存里的卡同步到磁盘。\n\n它只做一件事：造一个 CardStore 实现，注册成 taskboard3Store 服务供上层使用。默认实现来自 @taskboard/io（SQLite）。数据目录由配置项 dataDir 显式给出：配置本身没有默认值，仓库自带的 patch 用 dshHomePath 把它指到 DSH 数据目录；别的入口（如 mcp 的构造参数）必须自己传。\n\n它不认识的：卡的状态机、模板、搜索、权限判定。搜索在任务板早期曾归这一层，后来并进 core 强耦合了，现在不归它管。它也不做筛选或排序 —— 那些是纯函数，在 core 里。\n\n关掉它：上层拿不到 taskboard3Store 服务，于是整个任务板安静地不激活（不报错）。想换存储实现：关掉这一行，另装一个同样注册 taskboard3Store 的插件即可，上面几层一行都不用改。"
+    "description": "任务板唯一可替换的一层：把内存里的卡同步到磁盘。\n\n它只做一件事：造一个 CardStore 实现，注册成 taskboard3Store 服务供上层使用。默认实现随本包提供（SQLite，原 @taskboard/io 已并入）。数据目录由配置项 dataDir 显式给出：配置本身没有默认值，仓库自带的 patch 用 dshHomePath 把它指到 DSH 数据目录；别的入口（如 mcp 的构造参数）必须自己传。\n\n它不认识的：卡的状态机、模板、搜索、权限判定。搜索在任务板早期曾归这一层，后来并进 core 强耦合了，现在不归它管。它也不做筛选或排序 —— 那些是纯函数，在 core 里。\n\n关掉它：上层拿不到 taskboard3Store 服务，于是整个任务板安静地不激活（不报错）。想换存储实现：关掉这一行，另装一个同样注册 taskboard3Store 的插件即可，上面几层一行都不用改。"
   }
 }

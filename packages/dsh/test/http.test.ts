@@ -11,7 +11,7 @@
  */
 
 import assert from 'node:assert/strict';
-import { createSqliteStore } from '@taskboard/io';
+import { createSqliteStore } from '@taskboard/store';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';

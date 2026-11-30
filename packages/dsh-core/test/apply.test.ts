@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, test } from 'node:test';
 
-import { createSqliteStore } from '@taskboard/io';
+import { createSqliteStore } from '@taskboard/store';
 
 import {
 	apply,
