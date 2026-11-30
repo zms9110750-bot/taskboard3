@@ -12,7 +12,7 @@
  *
  * ## ⚠ 清单和组件实现是**编译期锁死**的
  *
- * `content/registry.ts` 里有一张 `Record<BuiltinType, RegisteredRenderer>`：
+ * `content/registry.ts` 里有一张 `{ [K in BuiltinType]: { type: K } }` 表：
  *
  * - 这边**加了第四个 type** ⇒ 那张表缺一个键 ⇒ **`tsc` 报错**
  * - 那边**加了第四个组件** ⇒ 键不在 `BuiltinType` 里 ⇒ **`tsc` 报错**

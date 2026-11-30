@@ -31,10 +31,10 @@
  *
  * | 情形 | 谁红 |
  * |---|---|
- * | `BUILTIN_TYPES` 加了第四个 type，但没写组件 | **`tsc` 红**（`Record<BuiltinType, …>` 缺键） |
- * | `BUILTIN_TYPES` 加了第四个 type 且有组件，但没有模板用它 | 测试绿（**这是对的** —— 多一个渲染器不是 bug） |
+ * | `BUILTIN_TYPES` 加了第四个 type，但没写 action 定义 | **`tsc` 红**（`{ [K in BuiltinType]: … }` 缺键） |
+ * | `BUILTIN_TYPES` 加了第四个 type 且有 action，但没有模板用它 | 测试绿（**这是对的** —— 多一个渲染器不是 bug） |
  * | **模板开始用一个没注册的 action** | **本测试红**（`requiredActions()` 有它、`BUILTIN_TYPES` 没有） |
- * | 组件写了但忘了进 `BUILTIN_TYPES` | **`tsc` 红**（键不在 `BuiltinType` 联合里） |
+ * | action 写了但忘了进 `BUILTIN_TYPES` | **`tsc` 红**（键不在 `BuiltinType` 联合里） |
  *
  * ⇒ 手写字面量这个洞被彻底消掉：**测试里没有任何一处手抄的 type 清单。**
  *
@@ -57,10 +57,11 @@ import { createTaskboard, missingRenderers, type Taskboard } from '@taskboard/co
 
 import {
 	__resetRegistryForTest,
-	registerRenderer,
+	registerAction,
 	registeredTypes,
-	type RegisteredRenderer,
+	type RegisteredAction,
 } from '../src/render-registry.ts';
+import { sectionViewOf } from '../src/pure/section.ts';
 import { BUILTIN_TYPES } from '../src/renderers/builtin-types.ts';
 
 /* ══════════════════════════════════════════════════════════
@@ -88,9 +89,15 @@ function realTaskboard(): Taskboard {
 	return taskboard;
 }
 
-/** 假渲染器（真组件是 `.tsx`，Node 加载不了）。`freeze` 是必填阶段。 */
-function fake(): RegisteredRenderer {
-	return { freeze: () => null };
+/** 假 action（真 action 的 `ui` 是 `.tsx`，Node 加载不了）。 */
+function fake(type: string): RegisteredAction {
+	return {
+		type,
+		capabilities: () => ({ editable: false, interactive: false }),
+		validate: (raw) => ({ ok: true, payload: sectionViewOf(raw) }),
+		ui: { render: () => null },
+		text: { render: () => '' },
+	};
 }
 
 /**
@@ -101,7 +108,7 @@ function fake(): RegisteredRenderer {
  */
 function simulateInit(): void {
 	__resetRegistryForTest();
-	for (const type of BUILTIN_TYPES) registerRenderer(type, fake());
+	for (const type of BUILTIN_TYPES) registerAction(fake(type));
 }
 
 after(() => {
@@ -195,7 +202,7 @@ describe('⚠ 差集断言真的能抓到缺失（不是恒真的装饰）', () 
 		__resetRegistryForTest();
 		const dropped = BUILTIN_TYPES[BUILTIN_TYPES.length - 1] as string;
 		for (const type of BUILTIN_TYPES) {
-			if (type !== dropped) registerRenderer(type, fake());
+			if (type !== dropped) registerAction(fake(type));
 		}
 
 		const missing = missingRenderers(required, registeredTypes());
@@ -213,7 +220,7 @@ describe('⚠ 差集断言真的能抓到缺失（不是恒真的装饰）', () 
 		const taskboard = realTaskboard();
 		const required = taskboard.requiredActions();
 		simulateInit();
-		registerRenderer('nobody-uses-this', fake());
+		registerAction(fake('nobody-uses-this'));
 		assert.deepEqual(missingRenderers(required, registeredTypes()), []);
 	});
 });

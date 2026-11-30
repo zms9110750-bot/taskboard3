@@ -8,11 +8,12 @@
  *
  * ## 它**遍历表**注册，不是手写三行
  *
- * `builtinRendererEntries()` 来自 `renderers/content/registry.ts` 的
- * **清单 → 实现**表 —— 那张表的键集在编译期对着 `BUILTIN_TYPES` 数键
- * （`satisfies Record<BuiltinType, RegisteredRenderer>`），见 `builtin-types.ts` 文件头。
+ * `builtinActionEntries()` 来自 `renderers/content/registry.ts` 的
+ * **清单 → 定义** 表 —— 那张表的键集在编译期对着 `BUILTIN_TYPES` 数键
+ * （`satisfies { readonly [K in BuiltinType]: { readonly type: K } }`，见
+ * `builtin-types.ts` 文件头），并且**表里的键必须等于 action 自己的 `type`**。
  *
- * ⇒ 如果这里手写 `registerRenderer('text', …)` 三行，那「表里有第四个但没注册」
+ * ⇒ 如果这里手写 `registerAction(textAction)` 三行，那「表里有第四个但没注册」
  *   又能发生了。遍历表就把「清单」和「注册」变成同一件事。
  *
  * ## 重复调用的行为：**幂等，什么都不做**
@@ -23,7 +24,7 @@
  * | 做法 | 后果 |
  * |---|---|
  * | 第二次抛错 | 面板一展开就崩 —— 用户看到的是「任务板打不开」 |
- * | 第二次重新注册 | `registerRenderer` 抛「重复注册」—— 同样崩 |
+ * | 第二次重新注册 | `registerAction` 抛「重复注册」—— 同样崩 |
  * | **第二次直接返回**（选这个） | 面板反复开合没有副作用 |
  *
  * ⇒ 幂等。判据是 `isSealed()`：封盘就是「已经初始化过」的标记。
@@ -35,20 +36,20 @@
  * 「有人注册了却忘了封盘」变成一个可发生的状态。
  */
 
-import { isSealed, registerRenderer, sealRegistry, setFallbackRenderer } from './render-registry.ts';
-import { builtinRendererEntries } from './renderers/content/registry.ts';
+import { isSealed, registerAction, sealRegistry, setFallbackRenderer } from './render-registry.ts';
+import { builtinActionEntries } from './renderers/content/registry.ts';
 import { MissingRendererBlock } from './renderers/MissingRendererBlock.tsx';
 
 /**
- * 注册内置渲染器并封盘。
+ * 注册内置 action 并封盘。
  *
  * 幂等：已封盘时直接返回（见文件头）。
  */
 export function initRenderers(): void {
 	if (isSealed()) return;
 
-	/* 1. 三个内置 action 的渲染器。 */
-	for (const [type, Comp] of builtinRendererEntries()) registerRenderer(type, Comp);
+	/* 1. 三个内置 action 的完整定义（ui + text + capabilities + validate）。 */
+	for (const action of builtinActionEntries()) registerAction(action);
 
 	/*
 	 * 2. 降级渲染器 —— 「查不到 type」时画什么。

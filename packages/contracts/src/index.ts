@@ -1,7 +1,7 @@
 /**
  * `@taskboard/contracts` —— 任务板跨包契约。
  *
- * 三类东西：
+ * 四类东西：
  *
  * 1. **DI 服务名**（`services.ts`）：8 个 Cordis 服务名的唯一真值，
  *    `provide` / `inject` 双方共用（字符串拼错不再静默失配）。
@@ -10,6 +10,10 @@
  *    同类的还有**消息类型**（`message.ts` 的 `TaskboardMessage`）：总线 / SSE 的形状。
  * 3. **端口形状**（`validation.ts`）：`ValidationPort` —— 校验能力的接口面，
  *    实现留在 core，换实现靠 `provide('taskboard3Validation', …)`（issue #6 第 3 项）。
+ * 4. **渲染器 / action 契约**（`renderer.ts`）：`RenderPhase` + `UNSUPPORTED` +
+ *    两种渲染器共用的 `RendererProps` + 纯文本的 `TextRenderer` / `TextAction`
+ *    （issue #84）。UI 那一半（`UiRenderer`）在 `dsh-client` —— `ReactNode` 不能进
+ *    零依赖的契约包，见该文件头。
  *
  * ⚠ **消息相关的东西按簇分开放，不要合并成一个「消息包」**（讨论 #8 §5）：
  *   消息类型在这里（契约），`Bus` 在 `core`（卡层），`SseHub` 在 `dsh`（传输层），
@@ -35,6 +39,22 @@ export type {
 	TemplateDefinitionResult,
 	ValidationPort,
 } from './validation.ts';
+
+/*
+ * 渲染器 / action 契约（issue #84）。
+ *
+ * ⚠ `UNSUPPORTED` 是**运行时值**（一个 unique symbol），不是类型 —— 它必须
+ *   真的能 `===` 比较，所以这里用 `export {}` 而不是 `export type {}`。
+ */
+export { UNSUPPORTED } from './renderer.ts';
+export type {
+	ActionCapabilities,
+	ActionValidation,
+	RenderPhase,
+	RendererProps,
+	TextAction,
+	TextRenderer,
+} from './renderer.ts';
 
 export type {
 	ArchiveResult,

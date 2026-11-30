@@ -41,16 +41,20 @@
  * | `AskGroupCard` | 问题页 = Head + 若干 Row（**草稿在这里**）| group, readonly, onAsk? |
  * | `AskSection` | 章节 = 若干 GroupCard | sectionId, view, readonly, onAsk? |
  *
- * ## 三个阶段（#74 的契约）
+ * ## 一个 `render`，参数是阶段（#84 的契约）
  *
- * | 阶段 | 画什么 |
- * |---|---|
- * | `edit` | **没有** —— 建卡期的问卷编辑是另一条路径（`create/SectionEditorAsk.tsx`），不经过本文件 |
- * | `interact` | 可作答：能点选项、能填自填框 |
- * | `freeze` | 只读：不画圆圈、不画输入框，「未选择」按钮消失、显示已选状态 |
+ * | 阶段 | 画什么 | `capabilities` |
+ * |---|---|---|
+ * | `edit` | **可作答**（和 `interact` 同一套 `AskSection`）| `editable: false` / `interactive: true` |
+ * | `interact` | 可作答：能点选项、能填自填框 | 同上 |
+ * | `freeze` | 只读：不画圆圈、不画输入框，「未选择」按钮消失、显示已选状态 | 两个都 false |
+ *
+ * ⚠ 建卡期的**问卷结构编辑**是另一条路径（`create/SectionEditorAsk.tsx`），不经过本文件；
+ *   本文件在 `edit` 阶段只负责「作答」，所以 `editable: false`（不可改结构）
+ *   而 `interactive: true`（可以答题）。
  *
  * ⚠ 三阶段**不各写一套**：`AskSection` 本来就只靠一个 `readonly` 开关，
- *   `interact` / `freeze` 只是把它拧到两端（`AskSectionProps` 一个字没改）。
+ *   本文件只是按阶段把它拧到两端（`AskSectionProps` 一个字没改）。
  *
  *
  * ## 契约
@@ -65,10 +69,14 @@
 
 import { useState, type ReactNode } from 'react';
 
+import type { ActionValidation } from '@taskboard/contracts';
+
 import {
 	askCustomCommitOf,
 	askDraftViewOf,
 	askStateLabelOf,
+	isRecord,
+	sectionViewOf,
 	type AskAction,
 	type AskCustomDraft,
 	type AskGroupView,
@@ -76,7 +84,7 @@ import {
 	type AskSectionView,
 	type SectionView,
 } from '../../../pure/section.ts';
-import type { ContentRenderer, ContentRendererProps } from '../../../render-registry.ts';
+import type { ActionDefinition, UiRendererProps } from '../../../render-registry.ts';
 
 /* ══════════════════════════════════════════════════════════
    ① 标记
@@ -525,7 +533,7 @@ export function AskSection(props: AskSectionProps): ReactNode {
 }
 
 /* ══════════════════════════════════════════════════════════
-   ⑧ 注册表里的那个「ask 渲染器」
+   ⑧ 按阶段分派 / 文本渲染 / 校验 / action 定义
    ══════════════════════════════════════════════════════════ */
 
 /** `ask` 的 payload —— `sectionViewOf()` 对 ask payload 的渲染决定。 */
@@ -541,14 +549,15 @@ export function isAskPayload(view: SectionView): view is AskPayload {
 }
 
 /**
- * 交互期（进行 / 搁置 / 草稿）：能点选项、能填自填框。
+ * 作答期（进行 / 搁置 / 草稿）：能点选项、能填自填框。
  *
- * 「有没有作答回调」决定只读与否 —— 父层没接线时和冻结态一样，
- * 这正是 `AskSection` 自己的判据（`!readonly && onAsk`），这里不再重复判一遍。
+ * 「有没有作答回调」决定只读与否 —— 父层没接线、或本阶段 `interactive: false`
+ * （冻结）时都读不到 `onAsk`，和冻结态一样。这正是 `AskSection` 自己的判据
+ * （`!readonly && onAsk`），这里不再重复判一遍。
  *
  * @param props payload / sectionId / onAsk
  */
-function AskInteract(props: ContentRendererProps<AskPayload>): ReactNode {
+function AskInteract(props: UiRendererProps<AskPayload>): ReactNode {
 	const onAsk = props.onAsk;
 	return (
 		<AskSection
@@ -565,17 +574,178 @@ function AskInteract(props: ContentRendererProps<AskPayload>): ReactNode {
  *
  * @param props payload / sectionId
  */
-function AskFreeze(props: ContentRendererProps<AskPayload>): ReactNode {
+function AskFreeze(props: UiRendererProps<AskPayload>): ReactNode {
 	return <AskSection sectionId={props.sectionId} view={props.payload} readonly />;
 }
 
 /**
- * `ask` 的渲染器 —— 注册表里 `ask` 这一项。
+ * 按阶段分派 —— 作答期（`edit` / `interact`）与冻结期两端。
  *
- * 注意**没有 `edit`**：建卡期的问卷编辑走 `create/SectionEditorAsk.tsx` 那条路径
- * （和作答视图的语义不同，见该文件头）。阶段选择在草稿期会下沉到 `interact`。
+ * ⚠ 返回**元素**（不是直接调子组件）：`AskGroupCard` 里有 `useState`（自填草稿），
+ *   阶段切换时必须作为独立组件重挂，而不是把 hooks 挂到 `Section` 上。
+ *
+ * @param props 渲染入参
  */
-export const askRenderer: ContentRenderer<AskPayload> = {
-	interact: AskInteract,
-	freeze: AskFreeze,
+function renderUi(props: UiRendererProps<AskPayload>): ReactNode {
+	switch (props.phase) {
+		case 'edit':
+		case 'interact':
+			return <AskInteract {...props} />;
+		case 'freeze':
+			return <AskFreeze {...props} />;
+	}
+}
+
+/* ══════════════════════════════════════════════════════════
+   文本渲染器（AI tool 侧）
+   ══════════════════════════════════════════════════════════ */
+
+/**
+ * 文本渲染器：把每个问题组画成「问题 / 选项 / 自填 / 状态」的纯文本。
+ *
+ * 已选打 `[x]`，未选 `[ ]` —— 这是纯文本里唯一能表达「三态」的方式
+ * （单选 / 多选、未选择 / 都不要 / 选了，由末尾的状态行说清楚）。
+ *
+ * @param props 渲染入参
+ */
+function renderText(props: UiRendererProps<AskPayload>): string {
+	const view = props.payload;
+	if (view.empty) return '（这一章没有可显示的问题。）';
+
+	const lines: string[] = [];
+	for (const group of view.groups) {
+		if (group.header !== '') lines.push(group.header);
+		if (group.question !== '') lines.push(group.question);
+		for (const option of group.options) {
+			const mark = option.picked ? '[x]' : '[ ]';
+			const desc = option.description === '' ? '' : ` —— ${option.description}`;
+			lines.push(`${mark} ${option.label}${desc}`);
+		}
+		if (group.customActive || group.custom.length > 0) {
+			lines.push(`自填：${group.custom[0] ?? ''}`);
+		}
+		lines.push(`状态：${askStateLabelOf(group)}`);
+		lines.push('');
+	}
+	return lines.join('\n').trimEnd();
+}
+
+/* ══════════════════════════════════════════════════════════
+   自带校验架构（AI tool 侧）
+   ══════════════════════════════════════════════════════════ */
+
+/** 字符串数组（`picked` / `custom` 的形状）。 */
+function isStringArray(value: unknown): value is readonly string[] {
+	return Array.isArray(value) && value.every((one) => typeof one === 'string');
+}
+
+/**
+ * `ask` payload 的**最小手写校验**。
+ *
+ * ## 为什么不用 core 的 zod schema
+ *
+ * core 的 `askSchema` / `askItemSchema` / `askOptionSchema` 是 `template/actions.ts`
+ * 的模块私有常量（只通过 `ActionDef.payloadSchema` 暴露），而 `dsh-client/src`
+ * 不能 import `@taskboard/core`（devDependency；会把 zod 拖进浏览器 bundle）。
+ * ⇒ 按 core 那三份 schema 的形状手写最小校验，规则逐条对齐：
+ *
+ * | 层 | 规则（与 core 的 `strictObject` 一致）|
+ * |---|---|
+ * | 顶层 | 只有 `$type`（必须是 `'ask'`）、`items`（非空数组）；多余字段拒绝 |
+ * | 每项 | 只有 `header` / `question` / `options` / `multi_select` / `picked` / `custom` / `placeholder`；`options` **必填**且是数组 |
+ * | 选项 | 只有 `label`（必填字符串）/ `description`（可选字符串）|
+ * | 类型 | `multi_select` 布尔；`picked` / `custom` 字符串数组；其余字符串 |
+ *
+ * ⚠ **权威校验仍在 core**（`ContentSchemaCache.validate`）。这一份只给 AI tool
+ *   在调用前挡脏数据、把错误说清楚（带 `items[i].options[j].label` 这类路径）。
+ *
+ * @param raw AI 给的原始 JSON
+ */
+export function validateAsk(raw: unknown): ActionValidation<AskPayload> {
+	const bad = (message: string): ActionValidation<AskPayload> => ({ ok: false, message });
+
+	if (!isRecord(raw)) {
+		return bad('ask 的 payload 必须是对象，形如 { $type: "ask", items: [...] }。');
+	}
+	if (raw['$type'] !== 'ask') {
+		return bad('ask 的 payload 里 $type 必须是 "ask"。');
+	}
+	for (const key of Object.keys(raw)) {
+		if (key !== '$type' && key !== 'items') {
+			return bad(`ask 的 payload 不认识字段「${key}」；只认 $type / items。`);
+		}
+	}
+
+	const items = raw['items'];
+	if (!Array.isArray(items) || items.length === 0) {
+		return bad('ask 的 items 必须是非空数组（最小合法形态是「一个空问题组」：items: [{ options: [] }]）。');
+	}
+
+	const ITEM_KEYS = new Set(['header', 'question', 'options', 'multi_select', 'picked', 'custom', 'placeholder']);
+	const OPTION_KEYS = new Set(['label', 'description']);
+
+	for (const [index, item] of items.entries()) {
+		if (!isRecord(item)) return bad(`ask.items[${index}] 必须是对象。`);
+		for (const key of Object.keys(item)) {
+			if (!ITEM_KEYS.has(key)) {
+				return bad(`ask.items[${index}] 不认识字段「${key}」；只认 ${[...ITEM_KEYS].join(' / ')}。`);
+			}
+		}
+		for (const key of ['header', 'question', 'placeholder'] as const) {
+			const field = item[key];
+			if (field !== undefined && typeof field !== 'string') {
+				return bad(`ask.items[${index}].${key} 必须是字符串（现在给的是 ${typeof field}）。`);
+			}
+		}
+		if (item['multi_select'] !== undefined && typeof item['multi_select'] !== 'boolean') {
+			return bad(`ask.items[${index}].multi_select 必须是布尔值。`);
+		}
+		for (const key of ['picked', 'custom'] as const) {
+			const field = item[key];
+			if (field !== undefined && !isStringArray(field)) {
+				return bad(`ask.items[${index}].${key} 必须是字符串数组。`);
+			}
+		}
+
+		const options = item['options'];
+		if (!Array.isArray(options)) {
+			return bad(`ask.items[${index}].options 必须是数组（可以为空）。`);
+		}
+		for (const [optionIndex, option] of options.entries()) {
+			const where = `ask.items[${index}].options[${optionIndex}]`;
+			if (!isRecord(option)) return bad(`${where} 必须是对象。`);
+			for (const key of Object.keys(option)) {
+				if (!OPTION_KEYS.has(key)) return bad(`${where} 不认识字段「${key}」；只认 label / description。`);
+			}
+			if (typeof option['label'] !== 'string') return bad(`${where}.label 必须是字符串（必填）。`);
+			const description = option['description'];
+			if (description !== undefined && typeof description !== 'string') {
+				return bad(`${where}.description 必须是字符串。`);
+			}
+		}
+	}
+
+	const view = sectionViewOf(raw);
+	if (!isAskPayload(view)) {
+		return bad('ask 的 payload 解释不出问卷视图（这是本文件的 bug，不是数据问题）。');
+	}
+	return { ok: true, payload: view };
+}
+
+/**
+ * `ask` 的 action 定义 —— 注册表里 `ask` 这一项。
+ *
+ * `editable: false` 在三个阶段都成立：**改结构**（加删问题 / 选项）是建卡另一条路径，
+ * 不是本章渲染器的事；`interactive` 只在作答期（`edit` / `interact`）为 true。
+ */
+export const askAction: ActionDefinition<AskPayload, 'ask'> = {
+	type: 'ask',
+	capabilities: (phase) => {
+		if (phase === 'freeze') return { editable: false, interactive: false };
+		return { editable: false, interactive: true };
+	},
+	validate: validateAsk,
+	ui: { render: renderUi },
+	text: { render: renderText },
 };
+
