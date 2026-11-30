@@ -7,7 +7,7 @@
  * create 能改题目/选项/多选/灰字，active 能点选项和自填，ended 是纯只读。
  *
  * ⚠ 这是**形状预览**，不是产品实现 —— `askCompose`（编辑问卷）在产品里还不存在，
- *   `askEditable` 已有（`src/renderers/AskSection.tsx`）。契约见
+ *   `askEditable` 已有（`src/renderers/content/ask/index.tsx`）。契约见
  *   `taskboard2/docs/02-action.md` §2.9 / §2.9b / §2.9d。
  */
 
@@ -15,7 +15,7 @@ import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { injectStyles } from '../../../src/styles.ts';
-import { AskGroupCard } from '../../../src/renderers/AskSection.tsx';
+import { AskGroupCard } from '../../../src/renderers/content/ask/index.tsx';
 import { applyAskAction, sectionViewOf } from '../../../src/pure/section.ts';
 
 /* ══════════════════════════════════════════════════════════

@@ -6,7 +6,7 @@
  * node dev/preview/text/verify.mjs
  * ```
  *
- * ⚠ 这里不画「候选」：三相位用的都是产品里那个 `Section`（内部 `TextBlock`），
+ * ⚠ 这里不画「候选」：三相位用的都是产品里那个 `Section`（内部 `content/text/index.tsx`），
  * 每一栏都能真的编辑，改了立刻回写同一份 payload ——
  * 所以「折叠栏的灰字」和「正文框」是**同一份数据**，不会各写各的。
  *
@@ -90,7 +90,7 @@ function App(): React.ReactNode {
 		<div className="tx tb3w-root">
 			<h1 className="tx-title">text · 三相位</h1>
 			<div className="tx-sub">
-				用的是产品组件 <code>Section</code>（内部 <code>TextBlock</code>）。三栏共享同一份 payload
+				用的是产品组件 <code>Section</code>（内部 <code>content/text</code>）。三栏共享同一份 payload
 				—— create 里改正文或折叠区的灰字，active / ended 立刻跟着变。
 			</div>
 

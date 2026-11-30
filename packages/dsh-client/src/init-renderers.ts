@@ -8,7 +8,7 @@
  *
  * ## 它**遍历表**注册，不是手写三行
  *
- * `builtinRendererEntries()` 来自 `renderers/builtin-renderers.tsx` 的
+ * `builtinRendererEntries()` 来自 `renderers/content/registry.ts` 的
  * **清单 → 实现**表 —— 那张表的键集在编译期对着 `BUILTIN_TYPES` 数键
  * （`satisfies Record<BuiltinType, RegisteredRenderer>`），见 `builtin-types.ts` 文件头。
  *
@@ -36,7 +36,7 @@
  */
 
 import { isSealed, registerRenderer, sealRegistry, setFallbackRenderer } from './render-registry.ts';
-import { builtinRendererEntries } from './renderers/builtin-renderers.tsx';
+import { builtinRendererEntries } from './renderers/content/registry.ts';
 import { MissingRendererBlock } from './renderers/MissingRendererBlock.tsx';
 
 /**
