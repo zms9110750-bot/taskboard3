@@ -50,8 +50,21 @@
  * 那些在 `headOf()` / `actionsOf()`，有 55 条单测钉着。
  * 组件只做两件机械的事：
  *
- * 1. `DetailMetaItem.kind` → 一个 DOM 形状（联合类型，`switch` 穷尽）；
+ * 1. `DetailMetaItem.kind` → 交给**一个标签**组件（`MetaLabel`）：`switch` 只决定
+ *    「这一格是哪种外形、什么颜色键、有没有悬停提示」，DOM 由 `MetaLabel` 画；
  * 2. `DetailAction.kind` → 一个回调。
+ *
+ * ## 标签为什么是 `MetaLabel`，而「三个标签」不是组件（用户 `2026-12-01`）
+ *
+ * > 「状态按钮右边的三个 label，颜色可能不一样。颜色需要外部数据。所以 label 是组件。
+ * >  但三个 label 不需要再做一个组件。按钮和三个 label 的这一个行也不用做组件。
+ * >  他们只是拼装，让卡面组件引用他们三就行了。」
+ *
+ * ⇒ 本文件把 `MetaLabel` **引用四次**（编号 / 类别 / 领域 / 模板 —— 模板也是同一个
+ *   标签，只是多了 `title`），**没有** `MetaLabelRow`、**没有** `StatusRow`。
+ *   颜色表在 `MetaLabelProps`，本文件只把 pure 给的 `tone` 传下去：
+ *   领域 / 模板两格 pure 没带 `tone`，因为它们的颜色键**就是它们的名字**
+ *   （`badge--domain` / `badge--template`，`styles.ts:424-425`）。
  */
 
 import { useRef } from 'react';
@@ -59,6 +72,7 @@ import type { ReactNode } from 'react';
 
 import type { DetailAction, DetailHeadView, DetailMetaItem } from '../pure/card-detail.ts';
 import type { RelationsView } from '../pure/relations-block.ts';
+import { MetaLabel } from './MetaLabel.tsx';
 import { RelationPanel, type RelationDeriveAction } from './RelationPanel.tsx';
 import { StatusButton } from './StatusButton.tsx';
 import { taskStateOf } from './status-button-model.ts';
@@ -307,10 +321,20 @@ function relationsActionOf(actions: readonly DetailAction[]): DetailAction | nul
 }
 
 /**
- * 一格 meta。
+ * 一格 meta —— **只决定「哪种标签」**，DOM 全在 `MetaLabel` 里。
  *
- * `switch` 是穷尽的 —— `DetailMetaItem` 加一个成员，这里 `tsc` 会报
- * `never` 不可赋值（`noFallthroughCasesInSwitch` + 显式返回类型）。
+ * `switch` 仍是穷尽的（`DetailMetaItem` 加一个成员，这里 `tsc` 会报
+ * `never` 不可赋值）—— 但分支体只剩三个参数：外形 / 颜色键 / 悬停提示。
+ *
+ * | `item.kind` | 外形 | 颜色键 | `title` |
+ * |---|---|---|---|
+ * | `id` | `card-id`（等宽，透明底）| pure 给的分类色 | 无 |
+ * | `kind` | `badge` | pure 给的分类色 | 无 |
+ * | `domain` | `badge` | `'domain'`（领域中性档）| 无 |
+ * | `template` | `badge` | `'template'`（模板中性档）| 有（完整模板名）|
+ *
+ * ⚠ 颜色**不在本文件写死色值**，也不在 `MetaLabel` 里写：`tone` 是 CSS 里
+ *   真有的键（`styles.ts:414-425`），`MetaLabelProps` 按外形收窄它。
  *
  * @param props 一格
  */
@@ -320,27 +344,25 @@ function MetaItem(props: { readonly item: DetailMetaItem }): ReactNode {
 	switch (item.kind) {
 		case 'id':
 			return (
-				<span className={`card-id card-id--${item.tone}`} data-meta="id">
-					{item.text}
-				</span>
+				<MetaLabel shape="id" meta="id" text={item.text} tone={item.tone} title={undefined} />
 			);
 		case 'kind':
 			return (
-				<span className={`badge badge--${item.tone}`} data-meta="kind">
-					{item.text}
-				</span>
+				<MetaLabel
+					shape="badge"
+					meta="kind"
+					text={item.text}
+					tone={item.tone}
+					title={undefined}
+				/>
 			);
 		case 'domain':
 			return (
-				<span className="badge badge--domain" data-meta="domain">
-					{item.text}
-				</span>
+				<MetaLabel shape="badge" meta="domain" text={item.text} tone="domain" title={undefined} />
 			);
 		case 'template':
 			return (
-				<span className="badge badge--template" data-meta="template" title={item.title}>
-					{item.text}
-				</span>
+				<MetaLabel shape="badge" meta="template" text={item.text} tone="template" title={item.title} />
 			);
 		default:
 			/* 穷尽检查：加成员时下面的断言编译失败。 */
