@@ -287,7 +287,7 @@ export interface ToolPolicyStore {
 	 *
 	 * ⚠ **只存增量，不能覆盖 `BASE_TOOLS`**：基础任务板工具是硬底线
 	 *   （放手永远允许、领取后能转态），不允许被这个档移除 —— 否则 AI 会把自己锁死。
-	 *   理由见 `packages/tools` 的 `taskboard_tool_policy` 实现与 `docs/设计.md`。
+	 *   理由见 `packages/tools` 的 `taskboard_tool_policy` 实现与 `docs/archive/设计.md`。
 	 */
 	readonly unclaimed: ToolPolicyDelta;
 	/** **通用档**：所有工作卡都生效。 */
@@ -606,3 +606,4 @@ export type _PERMISSION_VOCABULARY_CONSISTENT = AssertTrue<
 		? true
 		: false
 >;
+

@@ -17,7 +17,6 @@
 | [`reviews/README.md`](reviews/README.md) | 评审存档怎么写（一个 md = 一个行为 + 同名文件夹装下层） | ✅ 有效 |
 | [`reviews/长待办.md`](reviews/长待办.md) | 无人值守不停止 + 记得住上下文（三级真实样例） | ✅ 有效 |
 | [`reviews/卡头标签.md`](reviews/卡头标签.md) | 一个标签，颜色由外部给（演示 svg 放 md 旁边） | ✅ 有效 |
-| [`packages/行为总和.md`](packages/行为总和.md) | 66 条行为，只数一次 | ✅ 有效 |
 | [`packages/复用.md`](packages/复用.md) | 九组"会一起变"的行为 | ✅ 有效 |
 | [`packages/分包.md`](packages/分包.md) | 12 个包 ↔ 九簇，含偏差记录 | ✅ 有效 |
 | [`packages/契约与接口.md`](packages/契约与接口.md) | 8 个 DI 服务名 + 端口 + wire DTO + HTTP 路由 + 渲染器契约 | ✅ 有效 |
@@ -58,3 +57,4 @@
 **用户原话 > 代码 + 测试 > `交付.md` > 其它文档**
 
 任何文档与代码冲突，**以代码为准**，然后回来改文档。
+

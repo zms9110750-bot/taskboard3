@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" font-family="Segoe UI, Microsoft YaHei, sans-serif">
+  <rect x="1" y="1" width="1198" height="998" rx="18" fill="#ffffff" stroke="#d0d7de"/>
+
+  <text x="40" y="48" font-size="21" font-weight="700" fill="#1f2328">#46 组件拆分提案 v2 · 判据：机制复杂度（不是复用、不是行数）</text>
+  <text x="40" y="72" font-size="12" fill="#59636e">用户 2026-11-29：「不需要考虑复用。组件描述的是扩展性。只要他有复杂的机制。可能要被单独修改。就要拆。例如那个状态按钮。」</text>
+
+  <!-- 已拆 -->
+  <text x="40" y="106" font-size="13" font-weight="700" fill="#1a7f37">已拆（6 个，已合入 main）</text>
+  <g font-size="11" fill="#1f2328">
+    <rect x="40" y="116" width="176" height="30" rx="8" fill="#f0fff4" stroke="#1a7f37"/><text x="54" y="136">FoldPill / FoldRect</text>
+    <rect x="226" y="116" width="150" height="30" rx="8" fill="#f0fff4" stroke="#1a7f37"/><text x="240" y="136">StatusButton</text>
+    <rect x="386" y="116" width="150" height="30" rx="8" fill="#f0fff4" stroke="#1a7f37"/><text x="400" y="136">SectionShell</text>
+    <rect x="546" y="116" width="200" height="30" rx="8" fill="#f0fff4" stroke="#1a7f37"/><text x="560" y="136">ToolPermissionShell</text>
+    <rect x="756" y="116" width="160" height="30" rx="8" fill="#f0fff4" stroke="#1a7f37"/><text x="770" y="136">SaveStatusBar</text>
+    <rect x="926" y="116" width="150" height="30" rx="8" fill="#f0fff4" stroke="#1a7f37"/><text x="940" y="136">GraphNodeBox</text>
+  </g>
+
+  <!-- 表头 -->
+  <rect x="40" y="168" width="1120" height="30" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="52" y="188" font-size="11.5" font-weight="700" fill="#1f2328">区域</text>
+  <text x="248" y="188" font-size="11.5" font-weight="700" fill="#1f2328">里面的复杂机制（为什么可能被单独改）</text>
+  <text x="700" y="188" font-size="11.5" font-weight="700" fill="#1f2328">建议拆成</text>
+  <text x="1096" y="188" font-size="11.5" font-weight="700" fill="#1f2328">优先级</text>
+
+  <!-- 行 -->
+  <g font-size="11">
+    <!-- 1 GraphEditor -->
+    <rect x="40" y="198" width="1120" height="86" fill="#fff5f5" stroke="#f0c0c0"/>
+    <text x="52" y="220" font-size="12" font-weight="700" fill="#a40e26">GraphEditor</text>
+    <text x="52" y="238" fill="#59636e">801 行 / 1 个组件</text>
+    <text x="248" y="216" fill="#1f2328">① 三栏联动状态机（左选 G ⇒ 中红态/右勾选全跟着换）</text>
+    <text x="248" y="234" fill="#1f2328">② 成环预判（候选组置红不可点）③ 节点点击 = 加入/移出</text>
+    <text x="248" y="252" fill="#1f2328">④ 缩放平移 ⑤ 落库防抖 + 过期响应丢弃 ⑥ 失效工具保留标记</text>
+    <text x="700" y="216" fill="#1f2328">GroupRail（左栏组列表）</text>
+    <text x="700" y="234" fill="#1f2328">GraphCanvas（布局 + 缩放平移 + 边）</text>
+    <text x="700" y="252" fill="#1f2328">ToolPicker（右栏勾选）</text>
+    <text x="700" y="270" fill="#6e40c9">useGraphEditing（纯 hook，承载 ①②⑤）</text>
+    <text x="1096" y="230" font-size="12" font-weight="700" fill="#cf222e">P0</text>
+
+    <!-- 2 TechTree -->
+    <rect x="40" y="284" width="1120" height="86" fill="#fff5f5" stroke="#f0c0c0"/>
+    <text x="52" y="306" font-size="12" font-weight="700" fill="#a40e26">TechTree</text>
+    <text x="52" y="324" fill="#59636e">1409 行 / 10 个内部组件</text>
+    <text x="248" y="302" fill="#1f2328">① 拓扑布局（列/行槽位、组原子块、收起只占 18px）② 折叠开合</text>
+    <text x="248" y="320" fill="#1f2328">③ 关系边线绘制 ④ 滚动与可见区裁剪 ⑤ 点卡片/点组的命中判定</text>
+    <text x="700" y="302" fill="#1f2328">TreeColumn（一列的槽位与卡片）</text>
+    <text x="700" y="320" fill="#1f2328">TreeGroupBlock（组 = 胶囊 + 矩形 + 成员）</text>
+    <text x="700" y="338" fill="#1f2328">TreeEdgeLayer（连线层）</text>
+    <text x="700" y="356" fill="#6e40c9">TreeViewport（滚动 + 命中）</text>
+    <text x="1096" y="316" font-size="12" font-weight="700" fill="#cf222e">P0</text>
+
+    <!-- 3 TemplateAuthPanel -->
+    <rect x="40" y="370" width="1120" height="70" fill="#fff8f0" stroke="#f0dcab"/>
+    <text x="52" y="392" font-size="12" font-weight="700" fill="#7d4e00">TemplateAuthPanel</text>
+    <text x="52" y="410" fill="#59636e">677 行 / 12 个内部组件</text>
+    <text x="248" y="392" fill="#1f2328">① 档位/模板的互斥选中 ② BASE 锁定不可移除 ③ 只改本档增量</text>
+    <text x="248" y="410" fill="#1f2328">④ 保存后用服务端返回的视图回刷（不自己算并集）⑤ 不能编辑要说明原因</text>
+    <text x="700" y="392" fill="#1f2328">AuthSelector（可选中列表 + 折叠）</text>
+    <text x="700" y="410" fill="#1f2328">AuthEditor（勾选 + BASE 锁定 + 保存）</text>
+    <text x="700" y="428" fill="#1f2328">AuthHint（为什么不能编辑）</text>
+    <text x="1096" y="398" font-size="12" font-weight="700" fill="#bf8700">P1</text>
+
+    <!-- 4 AskCustomRow -->
+    <rect x="40" y="440" width="1120" height="70" fill="#fff8f0" stroke="#f0dcab"/>
+    <text x="52" y="462" font-size="12" font-weight="700" fill="#7d4e00">AskSection 的自填行</text>
+    <text x="52" y="480" fill="#59636e">在 507 行文件里</text>
+    <text x="248" y="462" fill="#1f2328">① 草稿叠加机制（显示选中 ⇔ 失焦会保存）② 同帧互斥</text>
+    <text x="248" y="480" fill="#1f2328">③ 单选/多选两种语义 ④ 防抖落库 + 回滚 ⑤ 聚焦/输入/失焦三事件</text>
+    <text x="700" y="462" fill="#1f2328">AskCustomRow（独立文件）</text>
+    <text x="700" y="480" fill="#1f2328">逻辑已在 pure/section.ts（不搬家）</text>
+    <text x="1096" y="468" font-size="12" font-weight="700" fill="#bf8700">P1</text>
+
+    <!-- 5 RelationPanel -->
+    <rect x="40" y="510" width="1120" height="70" fill="#f6f8fa" stroke="#d0d7de"/>
+    <text x="52" y="532" font-size="12" font-weight="700" fill="#1f2328">RelationPanel</text>
+    <text x="52" y="550" fill="#59636e">448 行 / 9 个内部组件</text>
+    <text x="248" y="532" fill="#1f2328">① 六种关系分组 ② 相关是双向要合并去重 ③ 反向边（子卡）</text>
+    <text x="248" y="550" fill="#1f2328">④ 添加/移除关系的合法性</text>
+    <text x="700" y="532" fill="#1f2328">RelationGroupList / RelationRow</text>
+    <text x="700" y="550" fill="#1f2328">RelationAdder</text>
+    <text x="1096" y="538" font-size="12" font-weight="700" fill="#57606a">P2</text>
+
+    <!-- 6 PermissionPanel -->
+    <rect x="40" y="580" width="1120" height="52" fill="#f6f8fa" stroke="#d0d7de"/>
+    <text x="52" y="602" font-size="12" font-weight="700" fill="#1f2328">PermissionPanel</text>
+    <text x="248" y="602" fill="#1f2328">① 两条正交轴（card / tool）② 档位文案唯一来源 ③ 单轴子集渲染</text>
+    <text x="700" y="602" fill="#1f2328">AxisControl（一条轴的控制件）</text>
+    <text x="1096" y="602" font-size="12" font-weight="700" fill="#57606a">P2</text>
+
+    <!-- 7 Drawer -->
+    <rect x="40" y="632" width="1120" height="52" fill="#f6f8fa" stroke="#d0d7de"/>
+    <text x="52" y="654" font-size="12" font-weight="700" fill="#1f2328">Drawer</text>
+    <text x="248" y="654" fill="#1f2328">① 两个槽位共享一份开合状态 ② 宽度/位置记忆 ③ 内容切换时保活</text>
+    <text x="700" y="654" fill="#1f2328">DrawerShell / DrawerSlot</text>
+    <text x="1096" y="654" font-size="12" font-weight="700" fill="#57606a">P2</text>
+
+    <!-- 不拆 -->
+    <rect x="40" y="684" width="1120" height="86" fill="#ffffff" stroke="#d0d7de" stroke-dasharray="5 4"/>
+    <text x="52" y="706" font-size="12" font-weight="700" fill="#59636e">不拆（没有需要独立演化的机制）</text>
+    <text x="52" y="728" fill="#59636e">· Workspace.tsx（843 行但**只是拼装 + 布局**：谁放哪；每块都已调外部组件）</text>
+    <text x="52" y="746" fill="#59636e">· Section.tsx（$type 分派走注册表，新类型加注册即可，不改这个文件）</text>
+    <text x="52" y="764" fill="#59636e">· CreateFlow / CardCreate（草稿编辑已拆进 create/ 子目录，机制在 pure/create-validate）</text>
+
+  </g>
+
+  <!-- 说明 -->
+  <rect x="40" y="784" width="1120" height="120" rx="12" fill="#f0f6ff" stroke="#1f6feb"/>
+  <text x="56" y="808" font-size="13" font-weight="700" fill="#0a3069">我会怎么干（按 P0 → P1 → P2）</text>
+  <text x="56" y="832" font-size="11.5" fill="#1f2328">1. 每个区域先出**细节 SVG**（组件边界 + 数据流 + 谁持有状态），你点头才动手；</text>
+  <text x="56" y="852" font-size="11.5" fill="#1f2328">2. 拆分前后行为必须等价：现有 preview 断言全绿 + 新增"状态由谁持有"的断言；</text>
+  <text x="56" y="872" font-size="11.5" fill="#1f2328">3. 一项一个分支，CI 绿 + 你确认后才合 main；</text>
+  <text x="56" y="892" font-size="11.5" fill="#1f2328">4. 不为了拆而拆：拆完必须能说「以后改 X 只需动这一个文件」。</text>
+
+  <text x="40" y="936" font-size="12" font-weight="700" fill="#1f2328">要你拍的板：</text>
+  <text x="40" y="958" font-size="12" fill="#59636e">① 上表哪些不同意拆 / 哪些还要加？② P0 两个（GraphEditor、TechTree）我先做，顺序对吗？</text>
+  <text x="40" y="978" font-size="11" fill="#8250df">※ 未授意前不动代码。确认后我按「一项一分支、灰测通过、你确认再合」推进。</text>
+</svg>

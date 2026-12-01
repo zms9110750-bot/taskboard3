@@ -115,7 +115,7 @@ declare module '@deepseek-ai/cordis' {
 /**
  * 右侧栏 tab 定义。
  *
- * 依据：`docs/通道方案.md` Q3（`tab-registry.ts:94-139` 的字段表）。
+ * 依据：`docs/archive/通道方案.md` Q3（`tab-registry.ts:94-139` 的字段表）。
  * 核对：2026-11-28 —— 字段差见文件头 ④（缺两个可选字段；`guide[].order` 真实必填）。
  */
 declare module '@deepseek-ai/cordis' {
@@ -147,3 +147,4 @@ declare module '@deepseek-ai/cordis' {
 		readonly icon?: unknown;
 	}
 }
+
