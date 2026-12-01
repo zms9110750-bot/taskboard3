@@ -1,0 +1,180 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="1120" viewBox="0 0 1260 1120" font-family="Segoe UI, Microsoft YaHei, sans-serif">
+  <rect x="1" y="1" width="1258" height="1118" rx="18" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="34" y="42" font-size="19" font-weight="700" fill="#1f2328">评审存档 = 一条可被机器读的链：因为 → 所以要 → 怎么做 → 长什么样</text>
+
+  <!-- ══ A 一份评审 ══ -->
+  <text x="34" y="80" font-size="14" font-weight="700" fill="#1f2328">① 一条评审的五个字段（正文五节，front-matter 五个键）</text>
+
+  <rect x="34" y="94" width="230" height="96" rx="10" fill="#f0f6ff" stroke="#1f6feb"/>
+  <text x="46" y="116" font-size="12" font-weight="700" fill="#0a3069">because · 我因为什么</text>
+  <text x="46" y="138" font-size="10.5" fill="#1f2328">问题 / 约束 / 用户原话</text>
+  <text x="46" y="156" font-size="10.5" fill="#57606a">例：依赖失败后下游还能领</text>
+  <text x="46" y="174" font-size="10.5" fill="#57606a">用户说「必须成功」</text>
+
+  <path d="M264 142 H 300" stroke="#8b949e" stroke-width="2" fill="none"/>
+  <path d="M292 136 L 300 142 L 292 148" stroke="#8b949e" stroke-width="2" fill="none"/>
+
+  <rect x="300" y="94" width="230" height="96" rx="10" fill="#fff8f0" stroke="#bf8700"/>
+  <text x="312" y="116" font-size="12" font-weight="700" fill="#7d4e00">needs · 所以要什么</text>
+  <text x="312" y="138" font-size="10.5" fill="#1f2328">必须成立的行为，一条一句</text>
+  <text x="312" y="156" font-size="10.5" fill="#57606a">B-claim-gate</text>
+  <text x="312" y="174" font-size="10.5" fill="#57606a">B-auto-blocker</text>
+
+  <path d="M530 142 H 566" stroke="#8b949e" stroke-width="2" fill="none"/>
+  <path d="M558 136 L 566 142 L 558 148" stroke="#8b949e" stroke-width="2" fill="none"/>
+
+  <rect x="566" y="94" width="230" height="96" rx="10" fill="#f0fff4" stroke="#1a7f37"/>
+  <text x="578" y="116" font-size="12" font-weight="700" fill="#14532d">impl · 落在哪</text>
+  <text x="578" y="138" font-size="10.5" fill="#1f2328">文件 / 函数 / 端口</text>
+  <text x="578" y="156" font-size="10.5" fill="#57606a">board/status.ts</text>
+  <text x="578" y="174" font-size="10.5" fill="#57606a">board/blockers.ts</text>
+
+  <path d="M796 142 H 832" stroke="#8b949e" stroke-width="2" fill="none"/>
+  <path d="M824 136 L 832 142 L 824 148" stroke="#8b949e" stroke-width="2" fill="none"/>
+
+  <rect x="832" y="94" width="230" height="96" rx="10" fill="#faf5ff" stroke="#8250df"/>
+  <text x="844" y="116" font-size="12" font-weight="700" fill="#4c2889">ui · 长什么样</text>
+  <text x="844" y="138" font-size="10.5" fill="#1f2328">设计图 SVG 或实机截图</text>
+  <text x="844" y="156" font-size="10.5" fill="#57606a">文件必须存在</text>
+  <text x="844" y="174" font-size="10.5" fill="#ca8a04">不存在 ⇒ Action 红</text>
+
+  <rect x="1098" y="94" width="128" height="96" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="1108" y="116" font-size="11.5" font-weight="700" fill="#57606a">cost</text>
+  <text x="1108" y="136" font-size="10" fill="#57606a">代价 + 备选</text>
+  <text x="1108" y="154" font-size="10" fill="#57606a">不参与链</text>
+  <text x="1108" y="172" font-size="10" fill="#57606a">只留证</text>
+
+  <text x="34" y="216" font-size="10.5" fill="#8250df">前四层是链：动机会推出需求，需求推出实现，实现推出界面。第五层是旁注：证明这条路是选过的。</text>
+
+  <!-- ══ B DAG ══ -->
+  <text x="34" y="256" font-size="14" font-weight="700" fill="#1f2328">② 多条评审之间的 needs 连成 DAG（图由 Action 生成，不进仓库）</text>
+
+  <rect x="34" y="270" width="1192" height="330" rx="10" fill="#fbfcfd" stroke="#d0d7de"/>
+
+  <!-- nodes -->
+  <rect x="70" y="300" width="150" height="44" rx="8" fill="#ffffff" stroke="#1f6feb" stroke-width="2"/>
+  <text x="82" y="318" font-size="11" font-weight="700" fill="#1f2328">R0001 契约包</text>
+  <text x="82" y="334" font-size="9.5" fill="#57606a">accepted</text>
+
+  <rect x="70" y="390" width="150" height="44" rx="8" fill="#ffffff" stroke="#1f6feb" stroke-width="2"/>
+  <text x="82" y="408" font-size="11" font-weight="700" fill="#1f2328">R0002 装配 DI</text>
+  <text x="82" y="424" font-size="9.5" fill="#57606a">accepted</text>
+
+  <rect x="330" y="330" width="160" height="44" rx="8" fill="#ffffff" stroke="#bf8700" stroke-width="2"/>
+  <text x="342" y="348" font-size="11" font-weight="700" fill="#1f2328">R0007 依赖闸</text>
+  <text x="342" y="364" font-size="9.5" fill="#57606a">accepted</text>
+
+  <rect x="330" y="430" width="160" height="44" rx="8" fill="#ffffff" stroke="#bf8700" stroke-width="2"/>
+  <text x="342" y="448" font-size="11" font-weight="700" fill="#1f2328">R0008 取代规则</text>
+  <text x="342" y="464" font-size="9.5" fill="#57606a">accepted</text>
+
+  <rect x="600" y="280" width="160" height="44" rx="8" fill="#ffffff" stroke="#1a7f37" stroke-width="2"/>
+  <text x="612" y="298" font-size="11" font-weight="700" fill="#1f2328">R0012 阻碍卡</text>
+  <text x="612" y="314" font-size="9.5" fill="#57606a">accepted</text>
+
+  <rect x="600" y="400" width="160" height="44" rx="8" fill="#f6f8fa" stroke="#8b949e" stroke-dasharray="4 3"/>
+  <text x="612" y="418" font-size="11" font-weight="700" fill="#57606a">R0004 折栏</text>
+  <text x="612" y="434" font-size="9.5" fill="#cf222e">rejected（2026-11-24）</text>
+
+  <rect x="860" y="330" width="170" height="44" rx="8" fill="#ffffff" stroke="#8250df" stroke-width="2"/>
+  <text x="872" y="348" font-size="11" font-weight="700" fill="#1f2328">R0015 列组件化</text>
+  <text x="872" y="364" font-size="9.5" fill="#57606a">accepted</text>
+
+  <!-- edges -->
+  <g stroke="#8b949e" stroke-width="1.8" fill="none">
+    <path d="M220 322 C 270 322, 280 352, 330 352"/>
+    <path d="M220 412 C 270 412, 280 366, 330 360"/>
+    <path d="M490 344 C 540 344, 550 302, 600 302"/>
+    <path d="M490 452 C 540 452, 550 360, 600 330"/>
+    <path d="M760 296 C 810 296, 820 340, 860 348"/>
+    <path d="M760 420 C 810 420, 820 400, 860 368" stroke-dasharray="5 4"/>
+  </g>
+  <g fill="#8b949e">
+    <path d="M326 349 L 330 352 L 326 356"/>
+    <path d="M326 357 L 330 360 L 326 364"/>
+    <path d="M596 299 L 600 302 L 596 306"/>
+    <path d="M596 327 L 600 330 L 596 334"/>
+    <path d="M856 345 L 860 348 L 856 352"/>
+    <path d="M856 365 L 860 368 L 856 372"/>
+  </g>
+
+  <text x="240" y="290" font-size="9.5" fill="#57606a">needs</text>
+  <text x="240" y="470" font-size="9.5" fill="#57606a">needs</text>
+
+  <!-- 红：悬空 -->
+  <rect x="860" y="430" width="200" height="44" rx="8" fill="#fff5f5" stroke="#cf222e" stroke-width="2"/>
+  <text x="872" y="448" font-size="11" font-weight="700" fill="#a40e26">R0099 引用了不存在的</text>
+  <text x="872" y="464" font-size="9.5" fill="#a40e26">悬空引用 ⇒ Action 红</text>
+  <path d="M860 300 C 900 300, 900 420, 900 430" stroke="#cf222e" stroke-width="1.6" stroke-dasharray="5 4" fill="none"/>
+
+  <!-- 环 -->
+  <rect x="70" y="500" width="200" height="60" rx="8" fill="#fff5f5" stroke="#cf222e" stroke-width="2"/>
+  <text x="82" y="520" font-size="11" font-weight="700" fill="#a40e26">环：A needs B needs A</text>
+  <text x="82" y="538" font-size="9.5" fill="#a40e26">依赖自相矛盾 ⇒ Action 红</text>
+  <text x="82" y="554" font-size="9.5" fill="#a40e26">（不是 CI 红，只这条工作流红）</text>
+
+  <text x="310" y="524" font-size="10.5" fill="#57606a">图的边只有一个来源：每份文件里手写的 <tspan font-weight="700">needs</tspan>。反向边由 Action 反推，不手写。</text>
+  <text x="310" y="544" font-size="10.5" fill="#57606a">已否决的评审留在图上（灰虚线），因为它们仍然解释"为什么现在不是那样"。</text>
+
+  <!-- ══ C Action ══ -->
+  <text x="34" y="640" font-size="14" font-weight="700" fill="#1f2328">③ 提交时 Action 做什么（图只进 90 天产物）</text>
+
+  <rect x="34" y="654" width="1192" height="150" rx="10" fill="#fbfcfd" stroke="#d0d7de"/>
+  <g font-size="10.5">
+    <rect x="52" y="676" width="150" height="66" rx="8" fill="#ffffff" stroke="#1f6feb"/>
+    <text x="62" y="698" font-weight="700" fill="#1f2328">① 扫描</text>
+    <text x="62" y="716" fill="#57606a">docs/reviews/*.md</text>
+    <text x="62" y="732" fill="#57606a">读 front-matter</text>
+
+    <rect x="222" y="676" width="170" height="66" rx="8" fill="#ffffff" stroke="#bf8700"/>
+    <text x="232" y="698" font-weight="700" fill="#1f2328">② 校验</text>
+    <text x="232" y="716" fill="#57606a">id 唯一 · 状态合法</text>
+    <text x="232" y="732" fill="#57606a">引用存在 · ui 文件存在</text>
+
+    <rect x="412" y="676" width="150" height="66" rx="8" fill="#ffffff" stroke="#1a7f37"/>
+    <text x="422" y="698" font-weight="700" fill="#1f2328">③ 建图</text>
+    <text x="422" y="716" fill="#57606a">节点=评审</text>
+    <text x="422" y="732" fill="#57606a">边=needs</text>
+
+    <rect x="582" y="676" width="150" height="66" rx="8" fill="#ffffff" stroke="#cf222e"/>
+    <text x="592" y="698" font-weight="700" fill="#1f2328">④ 环检测</text>
+    <text x="592" y="716" fill="#57606a">有环 ⇒ 失败</text>
+    <text x="592" y="732" fill="#57606a">悬空 ⇒ 失败</text>
+
+    <rect x="752" y="676" width="170" height="66" rx="8" fill="#ffffff" stroke="#8250df"/>
+    <text x="762" y="698" font-weight="700" fill="#1f2328">⑤ 渲染</text>
+    <text x="762" y="716" fill="#57606a">Mermaid → SVG</text>
+    <text x="762" y="732" fill="#57606a">+ 机器可读 json</text>
+
+    <rect x="942" y="676" width="266" height="66" rx="8" fill="#f0fff4" stroke="#1a7f37"/>
+    <text x="952" y="698" font-weight="700" fill="#14532d">⑥ 产物（不进仓库）</text>
+    <text x="952" y="716" fill="#1f2328">dag.svg · dag.json · 校验报告</text>
+    <text x="952" y="732" fill="#cf222e">retention-days: 90</text>
+  </g>
+  <g stroke="#8b949e" stroke-width="1.6" fill="none">
+    <path d="M202 709 H 222"/><path d="M392 709 H 412"/><path d="M562 709 H 582"/>
+    <path d="M732 709 H 752"/><path d="M922 709 H 942"/>
+  </g>
+
+  <text x="52" y="776" font-size="10.5" fill="#57606a">为什么图不进仓库：它是派生物，每次提交都变；仓库存的永远过期；90 天产物够贴进 issue / 讨论。</text>
+
+  <!-- 底部：六条与任务板同构 -->
+  <rect x="34" y="830" width="1192" height="150" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="52" y="856" font-size="12.5" font-weight="700" fill="#1f2328">和任务板同构 —— 人不用学第二套心智</text>
+  <g font-size="10.5" fill="#1f2328">
+    <text x="52" y="882">任务板</text>
+    <text x="240" y="882">评审存档</text>
+    <text x="52" y="904">卡上的 usage（为什么存在）</text><text x="240" y="904">because</text>
+    <text x="52" y="924">章节（结构化必填区）</text><text x="240" y="924">①–⑤ 五节正文</text>
+    <text x="52" y="944">子任务 / 依赖（必须成功才可领）</text><text x="240" y="944">needs（悬空或不满足 ⇒ Action 红）</text>
+    <text x="52" y="964">模板冻结（改版不追溯）</text><text x="240" y="964">superseded_by（不改旧文件，只加新条目）</text>
+  </g>
+  <text x="700" y="904" font-size="10.5" fill="#57606a">阻碍：依赖不成功就摆出来给人看</text>
+  <text x="700" y="924" font-size="10.5" fill="#57606a">⇒ 悬空引用 / 环：把问题摆出来，但只红这条工作流</text>
+
+  <text x="34" y="1010" font-size="12" font-weight="700" fill="#1f2328">要你拍板的四个</text>
+  <text x="34" y="1032" font-size="11" fill="#1f2328">① 编号：<tspan font-weight="700">R0007</tspan>（短、可排序）还是 <tspan font-weight="700">2026-11-30-依赖闸</tspan>（不用查号）？</text>
+  <text x="34" y="1052" font-size="11" fill="#1f2328">② 行为 id 谁起：人工（<tspan font-family="Consolas,monospace">B-claim-gate</tspan>）还是 Action 从正文表格抽？</text>
+  <text x="34" y="1072" font-size="11" fill="#1f2328">③ 现有 18 份文档怎么迁：哪些改写成评审、哪些留作 specs？</text>
+  <text x="34" y="1092" font-size="11" fill="#1f2328">④ DAG 粒度：只连评审，还是把「行为」也画成节点（图大很多，但能看到实现层依赖）？</text>
+</svg>
