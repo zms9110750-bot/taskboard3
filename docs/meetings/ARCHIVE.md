@@ -43,7 +43,7 @@
 ## 4. 工作流
 
 - CI：`.github/workflows/ci.yml`（**仅 workflow_dispatch 手动**，用户 `2026-11-27`：「开手动工作流跑测试，不要推上去就测一遍」）
-- 存档：`.github/workflows/archive-discussion.yml`（push `docs/ARCHIVE.md` 或手动触发）
+- 存档：`.github/workflows/archive-discussion.yml`（push `docs/meetings/ARCHIVE.md` 或手动触发）
 
 ## 5. 用户裁定（2026-11-28，#9 动机 1 的实施口径）
 
@@ -63,3 +63,4 @@
 issue link 相关 issue / 讨论，PR body link issue（如同真实 GitHub 开发流程；
 无任务描述记录时用 GitHub issue 描述整个过程）。已落 AGENTS §8.7。
 首个按此流程运转的 issue：[#30](https://github.com/zms9110750/taskboard3/issues/30)（Cordis 核实后的 TODO 落档）。
+

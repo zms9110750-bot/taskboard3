@@ -9,7 +9,7 @@
  * ⇒ 常量 `API_BASE = 'taskboard3/api'`（**无前导斜杠**），
  *   浏览器相对当前文档 URL 解析 ⇒ 挂在哪都对。
  *
- * 依据：`docs/通道方案.md` 的 Q2（照抄 `dsh-host-open-in-app/src/shared.ts:10-26`
+ * 依据：`docs/archive/通道方案.md` 的 Q2（照抄 `dsh-host-open-in-app/src/shared.ts:10-26`
  * 的 PATH / ROUTE 成对写法）。
  *
  * ## 为什么把 pure 部分单独导出
@@ -527,3 +527,4 @@ export function createApi(fetchImpl?: FetchLike): TaskboardApi {
 		},
 	};
 }
+
