@@ -38,15 +38,30 @@
  * `.tb3-sec__type` / `.tb3-sec__body` / `.tb3-sec--readonly`
  * —— 唯一一套，CSS 在同目录 `section-shell-css.ts`。
  *
+ * ⚠ 前四个 `__head` 类由 `SectionHead.tsx` 画（头行拆出去了），其余在本文件。
+ *   类名与 DOM 顺序**一个字都没改** —— SSR 逐字节对比钉着。
+ *
  * ## 为什么 `typeControl` / `error` 是「插槽」而不是 mode 分支
  *
  * 建卡页的章节头要能**选内容类型**（用户 `2026-11-22`：「在创建页面在章节的右边
  * 选择控件」），详情页只显示类型名。两处**外壳结构相同**，差别只在右端放什么：
  * 传 `typeControl` 就放控件，传 `typeLabel` 就放徽章。
  * 校验错误同理 —— 它是**这一章的状态**，不是另一种章节。
+ *
+ * ## 头行本身是 `SectionHead`（2026-12-01 拆出）
+ *
+ * 「序号圆点 + 标题 + 类型」有**由参数决定的多种表现形式**（有没有标题、
+ * 徽章还是控件）⇒ 按用户判据它是一个组件（讨论 #75 已批准）。
+ * 本文件只负责**壳**（`<section>` 的 class / data 属性 / hint / body / error），
+ * 标签行的形态判决全在 `SectionHead.tsx`。
+ *
+ * ⚠ 拆出去**不改变任何 DOM**：`SectionHead` 的输出与原来内联的 `<header>`
+ *   逐字节相同（`dev/preview/section-shell/verify.mjs` 的整段原文断言钉着）。
  */
 
 import type { ReactNode } from 'react';
+
+import { SectionHead } from './SectionHead.tsx';
 
 /** 章节外壳的三种交互模式（只影响可交互性，不影响视觉）。 */
 export type SectionShellMode = 'edit' | 'interactive' | 'readonly';
@@ -55,7 +70,7 @@ export type SectionShellMode = 'edit' | 'interactive' | 'readonly';
 export interface SectionShellProps {
 	/** 章节序号（圆点里的数字，1 起）。 */
 	readonly index: number;
-	/** 章节名（模板给的 `label`）。空串 ⇒ 不画标题行。 */
+	/** 章节名（模板给的 `label`）。空串 ⇒ 不画标题 span（整行见 `SectionHead`）。 */
 	readonly title: string;
 	/** 内容类型徽章（「选项」「富文本」…）。与 `typeControl` 二选一。 */
 	readonly typeLabel?: string;
@@ -68,7 +83,8 @@ export interface SectionShellProps {
 	/**
 	 * 建卡页用：内容类型**选择控件**（`<select>`）。
 	 *
-	 * 传了它就替换 `typeLabel` 徽章 —— 同一块位置，两种内容。
+	 * 传了它就替换 `typeLabel` 徽章 —— 同一块位置，两种内容
+	 * （两种形态的判定在 `SectionHead.tsx`）。
 	 */
 	readonly typeControl?: ReactNode;
 	/** 这一章的校验错误（建卡页用）—— 一条红边 + 一行红字。 */
@@ -92,9 +108,6 @@ export function SectionShell(props: SectionShellProps): ReactNode {
 	if (props.onClick !== undefined) className.push('is-editable');
 	if (props.error !== undefined) className.push('has-error');
 
-	const hasHead =
-		props.title !== '' || props.typeLabel !== undefined || props.typeControl !== undefined;
-
 	return (
 		<section
 			className={className.join(' ')}
@@ -105,19 +118,16 @@ export function SectionShell(props: SectionShellProps): ReactNode {
 			{...(props.kind === undefined ? {} : { 'data-section-kind': props.kind })}
 			{...(props.onClick === undefined ? {} : { onClick: props.onClick })}
 		>
-			{hasHead ? (
-				<header className="tb3-sec__head">
-					<span className="tb3-sec__index" aria-hidden="true">
-						{props.index}
-					</span>
-					{props.title === '' ? null : <span className="tb3-sec__title">{props.title}</span>}
-					{props.typeControl !== undefined ? (
-						<span className="tb3-sec__type">{props.typeControl}</span>
-					) : props.typeLabel === undefined ? null : (
-						<span className="tb3-sec__type">{props.typeLabel}</span>
-					)}
-				</header>
-			) : null}
+			{/*
+			 * 头行：形态（有没有标题 / 徽章还是控件）由 `SectionHead` 判。
+			 * 空 label 且没有类型时它自己返回 `null` ⇒ 这一行整条不画。
+			 */}
+			<SectionHead
+				index={props.index}
+				title={props.title}
+				typeLabel={props.typeLabel}
+				typeControl={props.typeControl}
+			/>
 
 			{props.hint === undefined || props.hint === '' ? null : (
 				<div className="tb3-sec__hint">{props.hint}</div>
