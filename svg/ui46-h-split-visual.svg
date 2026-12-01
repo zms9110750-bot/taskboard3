@@ -1,0 +1,250 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1780" viewBox="0 0 1400 1780" font-family="Segoe UI, Microsoft YaHei, sans-serif">
+  <rect x="1" y="1" width="1398" height="1778" rx="18" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="40" y="42" font-size="18" font-weight="700" fill="#1f2328">要拆的四块 —— 左：整块现在的样子　右：要拆出来的东西长什么样</text>
+
+  <!-- ═══════════ A · 工具权限页 ═══════════ -->
+  <rect x="24" y="62" width="1352" height="430" rx="12" fill="#fbfcfd" stroke="#d0d7de"/>
+  <text x="40" y="88" font-size="14" font-weight="700" fill="#1f2328">工具权限页（现在一整块 801 行）</text>
+
+  <!-- parent: 三栏 -->
+  <rect x="40" y="100" width="430" height="330" rx="10" fill="#ffffff" stroke="#8b949e"/>
+  <rect x="40" y="100" width="430" height="26" rx="10" fill="#f6f8fa" stroke="#8b949e"/>
+  <text x="52" y="118" font-size="11" font-weight="700" fill="#1f2328">工具权限</text>
+  <text x="330" y="118" font-size="9" fill="#57606a">53 个工具 · 已自动保存</text>
+  <!-- left col -->
+  <rect x="40" y="126" width="104" height="304" fill="#fafbfc" stroke="#e1e4e8"/>
+  <text x="50" y="144" font-size="9" fill="#57606a">组</text>
+  <rect x="48" y="152" width="88" height="22" rx="5" fill="#ddf4ff" stroke="#1f6feb"/>
+  <circle cx="58" cy="163" r="3.5" fill="#1f6feb"/><text x="66" y="167" font-size="9" fill="#1f2328">文件类</text><text x="120" y="167" font-size="8" fill="#57606a">12</text>
+  <rect x="48" y="180" width="88" height="22" rx="5" fill="#ffffff" stroke="#e1e4e8"/>
+  <circle cx="58" cy="191" r="3.5" fill="#1a7f37"/><text x="66" y="195" font-size="9" fill="#1f2328">编码工具</text>
+  <rect x="48" y="208" width="88" height="22" rx="5" fill="#ffffff" stroke="#e1e4e8"/>
+  <circle cx="58" cy="219" r="3.5" fill="#bf8700"/><text x="66" y="223" font-size="9" fill="#1f2328">写入操作</text>
+  <rect x="48" y="236" width="88" height="22" rx="5" fill="#ffffff" stroke="#e1e4e8"/>
+  <circle cx="58" cy="247" r="3.5" fill="#8250df"/><text x="66" y="251" font-size="9" fill="#1f2328">网络</text>
+  <rect x="48" y="264" width="88" height="22" rx="5" fill="#fff5f5" stroke="#f0c0c0"/>
+  <circle cx="58" cy="275" r="3.5" fill="#cf222e"/><text x="66" y="279" font-size="9" fill="#a40e26">会成环</text>
+  <!-- canvas -->
+  <rect x="150" y="126" width="196" height="304" fill="#ffffff"/>
+  <g stroke="#8b949e" fill="none">
+    <path d="M186 190 C230 190, 230 250, 274 250" stroke-width="1.4"/>
+    <path d="M186 190 C230 190, 230 320, 274 320" stroke-width="1.4" stroke-dasharray="4 3"/>
+  </g>
+  <rect x="150" y="162" width="74" height="30" rx="7" fill="#ffffff" stroke="#1f6feb" stroke-width="1.6"/>
+  <text x="160" y="181" font-size="9" fill="#1f2328">文件类</text>
+  <rect x="150" y="228" width="74" height="30" rx="7" fill="#ffffff" stroke="#a40e26" stroke-width="1.6"/>
+  <text x="158" y="247" font-size="9" fill="#a40e26">会成环</text>
+  <rect x="276" y="234" width="62" height="26" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-dasharray="3 3"/>
+  <text x="284" y="251" font-size="8.5" fill="#8b949e">成员位</text>
+  <rect x="276" y="300" width="62" height="26" rx="6" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="284" y="317" font-size="8.5" fill="#1f2328">编码</text>
+  <rect x="276" y="352" width="62" height="26" rx="6" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="282" y="369" font-size="8.5" fill="#8b949e">ghost_tool</text>
+  <text x="212" y="404" font-size="8.5" fill="#cf222e">↖ 成环的提案会被画红并禁点</text>
+  <!-- right col -->
+  <rect x="346" y="126" width="124" height="304" fill="#fafbfc" stroke="#e1e4e8"/>
+  <text x="356" y="144" font-size="9" fill="#57606a">工具 1/6</text>
+  <g font-size="8.5" fill="#1f2328">
+    <rect x="354" y="152" width="108" height="18" rx="4" fill="#ffffff" stroke="#e1e4e8"/><rect x="358" y="156" width="10" height="10" rx="2" fill="#1f6feb"/><text x="374" y="165">读取文件</text>
+    <rect x="354" y="174" width="108" height="18" rx="4" fill="#ffffff" stroke="#e1e4e8"/><rect x="358" y="178" width="10" height="10" rx="2" fill="#1f6feb"/><text x="374" y="187">写入文件</text>
+    <rect x="354" y="196" width="108" height="18" rx="4" fill="#f6f8fa" stroke="#e1e4e8"/><rect x="358" y="200" width="10" height="10" rx="2" fill="#8b949e"/><text x="374" y="209" fill="#8b949e">shell（BASE）</text>
+    <rect x="354" y="218" width="108" height="18" rx="4" fill="#ffffff" stroke="#e1e4e8"/><rect x="358" y="222" width="10" height="10" rx="2" fill="#ffffff" stroke="#8b949e"/><text x="374" y="231">网络请求</text>
+    <rect x="354" y="240" width="108" height="18" rx="4" fill="#fff5f5" stroke="#f0c0c0"/><rect x="358" y="244" width="10" height="10" rx="2" fill="#ffffff" stroke="#cf222e"/><text x="374" y="253" fill="#a40e26">ghost（失效）</text>
+  </g>
+  <text x="356" y="284" font-size="8" fill="#57606a">● 勾 = 本组包含</text>
+  <text x="356" y="298" font-size="8" fill="#57606a">● 灰锁 = BASE 不可移</text>
+  <text x="356" y="312" font-size="8" fill="#57606a">● 红 = 宿主已无此工具</text>
+
+  <!-- 树干 -->
+  <path d="M470 265 H 512" stroke="#8b949e" stroke-width="1.5" fill="none"/>
+  <path d="M512 130 V 452" stroke="#8b949e" stroke-width="1.5" fill="none"/>
+  <path d="M512 168 H 546 M512 265 H 546 M512 400 H 546" stroke="#8b949e" stroke-width="1.5" fill="none"/>
+
+  <!-- child 1: 左栏一行 -->
+  <rect x="546" y="110" width="810" height="116" rx="10" fill="#ffffff" stroke="#1f6feb"/>
+  <text x="560" y="130" font-size="10.5" font-weight="700" fill="#1f6feb">拆出来①：左边那一行「组」</text>
+  <g font-size="9">
+    <rect x="560" y="140" width="150" height="26" rx="6" fill="#ffffff" stroke="#e1e4e8"/><circle cx="572" cy="153" r="4" fill="#1a7f37"/><text x="582" y="157" fill="#1f2328">编码工具</text><text x="684" y="157" fill="#57606a">9</text><text x="560" y="182" font-size="8" fill="#57606a">没在编辑</text>
+    <rect x="722" y="140" width="150" height="26" rx="6" fill="#ddf4ff" stroke="#1f6feb" stroke-width="1.5"/><circle cx="734" cy="153" r="4" fill="#1f6feb"/><text x="744" y="157" fill="#1f2328">文件类</text><text x="846" y="157" fill="#57606a">12</text><text x="722" y="182" font-size="8" fill="#57606a">正在编辑（蓝底）</text>
+    <rect x="884" y="140" width="180" height="26" rx="6" fill="#fff5f5" stroke="#f0c0c0"/><circle cx="896" cy="153" r="4" fill="#cf222e"/><text x="906" y="157" fill="#a40e26">写入操作</text><text x="990" y="157" fill="#a40e26">加了会成环</text><text x="884" y="182" font-size="8" fill="#57606a">不可点 + 鼠标变禁止</text>
+  </g>
+  <text x="1090" y="150" font-size="9" fill="#57606a">同一个东西三种样子</text>
+  <text x="1090" y="166" font-size="9" fill="#57606a">⇒ 它自己是一个组件</text>
+
+  <!-- child 2: 画布节点 -->
+  <rect x="546" y="236" width="810" height="116" rx="10" fill="#ffffff" stroke="#8250df"/>
+  <text x="560" y="256" font-size="10.5" font-weight="700" fill="#8250df">拆出来②：画布上那一颗节点</text>
+  <g font-size="9">
+    <rect x="560" y="266" width="86" height="32" rx="7" fill="#ffffff" stroke="#1f6feb" stroke-width="1.6"/><text x="572" y="286" fill="#1f2328">文件类</text><text x="560" y="312" font-size="8" fill="#57606a">组·可点</text>
+    <rect x="660" y="266" width="86" height="32" rx="7" fill="#ddf4ff" stroke="#1f6feb" stroke-width="2"/><text x="672" y="286" fill="#1f2328">文件类</text><text x="660" y="312" font-size="8" fill="#57606a">正在编辑</text>
+    <rect x="760" y="266" width="86" height="32" rx="7" fill="#ffffff" stroke="#d0d7de" stroke-dasharray="3 3"/><text x="768" y="286" fill="#8b949e">成员位</text><text x="760" y="312" font-size="8" fill="#57606a">只读·点不动</text>
+    <rect x="860" y="266" width="86" height="32" rx="7" fill="#fff5f5" stroke="#a40e26" stroke-width="1.6"/><text x="868" y="286" fill="#a40e26">会成环</text><text x="860" y="312" font-size="8" fill="#57606a">红边·禁点</text>
+    <rect x="960" y="266" width="86" height="32" rx="7" fill="#f6f8fa" stroke="#d0d7de"/><text x="966" y="286" fill="#8b949e" font-size="8.5">ghost_tool</text><text x="960" y="312" font-size="8" fill="#57606a">宿主已无</text>
+  </g>
+  <text x="1064" y="280" font-size="9" fill="#57606a">同一颗节点五种样子</text>
+  <text x="1064" y="296" font-size="9" fill="#57606a">⇒ 它自己是一个组件</text>
+
+  <!-- child 3: 右栏勾选行 -->
+  <rect x="546" y="366" width="810" height="116" rx="10" fill="#ffffff" stroke="#1a7f37"/>
+  <text x="560" y="386" font-size="10.5" font-weight="700" fill="#1a7f37">拆出来③：右边那一行「勾选工具」</text>
+  <g font-size="9">
+    <rect x="560" y="396" width="170" height="22" rx="5" fill="#ffffff" stroke="#e1e4e8"/><rect x="566" y="401" width="12" height="12" rx="3" fill="#1f6feb"/><text x="584" y="410" fill="#1f2328">读取文件</text><text x="560" y="434" font-size="8" fill="#57606a">已勾（蓝勾）</text>
+    <rect x="746" y="396" width="170" height="22" rx="5" fill="#f6f8fa" stroke="#e1e4e8"/><rect x="752" y="401" width="12" height="12" rx="3" fill="#8b949e"/><text x="770" y="410" fill="#8b949e">shell</text><text x="880" y="410" fill="#8b949e" font-size="8">BASE 锁</text><text x="746" y="434" font-size="8" fill="#57606a">恒勾·移不掉</text>
+    <rect x="932" y="396" width="170" height="22" rx="5" fill="#fff5f5" stroke="#f0c0c0"/><rect x="938" y="401" width="12" height="12" rx="3" fill="#ffffff" stroke="#cf222e"/><text x="956" y="410" fill="#a40e26">ghost_tool</text><text x="932" y="434" font-size="8" fill="#57606a">失效·标红保留</text>
+  </g>
+  <text x="1124" y="410" font-size="9" fill="#57606a">三种样子 ⇒ 一个组件</text>
+
+  <!-- ═══════════ B · 模板授权 ═══════════ -->
+  <rect x="24" y="508" width="1352" height="330" rx="12" fill="#fbfcfd" stroke="#d0d7de"/>
+  <text x="40" y="534" font-size="14" font-weight="700" fill="#1f2328">模板授权（现在一整块 677 行）</text>
+
+  <rect x="40" y="546" width="430" height="230" rx="10" fill="#ffffff" stroke="#8b949e"/>
+  <rect x="40" y="546" width="430" height="24" rx="10" fill="#f6f8fa" stroke="#8b949e"/>
+  <text x="52" y="563" font-size="10" font-weight="700" fill="#1f2328">模板授权</text>
+  <rect x="40" y="570" width="150" height="206" fill="#fafbfc" stroke="#e1e4e8"/>
+  <text x="50" y="586" font-size="9" fill="#57606a">档位</text>
+  <rect x="46" y="592" width="138" height="20" rx="4" fill="#ddf4ff" stroke="#1f6feb"/><text x="54" y="606" font-size="9">核心（选中）</text>
+  <rect x="46" y="616" width="138" height="20" rx="4" fill="#ffffff" stroke="#e1e4e8"/><text x="54" y="630" font-size="9">代码</text>
+  <rect x="46" y="640" width="138" height="20" rx="4" fill="#ffffff" stroke="#e1e4e8"/><text x="54" y="654" font-size="9">小说</text>
+  <text x="50" y="676" font-size="9" fill="#57606a">模板</text>
+  <rect x="46" y="682" width="138" height="20" rx="4" fill="#ffffff" stroke="#e1e4e8"/><text x="54" y="696" font-size="9">写代码</text>
+  <rect x="46" y="706" width="138" height="20" rx="4" fill="#ffffff" stroke="#e1e4e8"/><text x="54" y="720" font-size="9">复盘</text>
+  <rect x="196" y="570" width="274" height="206" fill="#ffffff"/>
+  <text x="206" y="588" font-size="9" fill="#57606a">本档可直接使用的工具</text>
+  <g font-size="8.5">
+    <rect x="204" y="596" width="120" height="18" rx="4" fill="#ffffff" stroke="#e1e4e8"/><rect x="209" y="600" width="10" height="10" rx="2" fill="#1f6feb"/><text x="225" y="609">读取文件</text>
+    <rect x="204" y="618" width="120" height="18" rx="4" fill="#f6f8fa" stroke="#e1e4e8"/><rect x="209" y="622" width="10" height="10" rx="2" fill="#8b949e"/><text x="225" y="631" fill="#8b949e">shell</text>
+    <rect x="332" y="596" width="128" height="18" rx="4" fill="#ffffff" stroke="#e1e4e8"/><rect x="337" y="600" width="10" height="10" rx="2" fill="#ffffff" stroke="#8b949e"/><text x="353" y="609">写入文件</text>
+    <rect x="332" y="618" width="128" height="18" rx="4" fill="#fff5f5" stroke="#f0c0c0"/><rect x="337" y="622" width="10" height="10" rx="2" fill="#ffffff" stroke="#cf222e"/><text x="353" y="631" fill="#a40e26">ghost</text>
+  </g>
+  <rect x="204" y="644" width="256" height="26" rx="6" fill="#f6f8fa"/>
+  <text x="212" y="661" font-size="8.5" fill="#57606a">灰色：BASE 恒可用，移不掉；红色：宿主已无</text>
+  <rect x="204" y="708" width="80" height="24" rx="6" fill="#1f6feb"/><text x="220" y="724" font-size="9" fill="#ffffff">保存</text>
+  <rect x="292" y="708" width="120" height="24" rx="6" fill="#f6f8fa"/><text x="300" y="724" font-size="9" fill="#57606a">已保存 ✓</text>
+
+  <path d="M470 660 H 512" stroke="#8b949e" stroke-width="1.5" fill="none"/>
+  <path d="M512 600 V 740" stroke="#8b949e" stroke-width="1.5" fill="none"/>
+  <path d="M512 620 H 546 M512 720 H 546" stroke="#8b949e" stroke-width="1.5" fill="none"/>
+
+  <rect x="546" y="546" width="810" height="140" rx="10" fill="#ffffff" stroke="#1f6feb"/>
+  <text x="560" y="566" font-size="10.5" font-weight="700" fill="#1f6feb">拆出来①：左栏那一行「档位 / 模板」</text>
+  <g font-size="9">
+    <rect x="560" y="576" width="170" height="26" rx="6" fill="#ddf4ff" stroke="#1f6feb" stroke-width="1.5"/><text x="570" y="593">核心</text><text x="700" y="593" font-size="8" fill="#1f6feb">12 个工具</text><text x="560" y="620" font-size="8" fill="#57606a">选中（蓝底 + 左竖线）</text>
+    <rect x="748" y="576" width="170" height="26" rx="6" fill="#ffffff" stroke="#e1e4e8"/><text x="758" y="593">代码</text><text x="748" y="620" font-size="8" fill="#57606a">未选中</text>
+    <rect x="936" y="576" width="200" height="26" rx="6" fill="#f6f8fa" stroke="#e1e4e8"/>
+    <text x="946" y="593" fill="#8b949e">小说</text><text x="1050" y="593" font-size="8" fill="#8b949e">🔒 模板已不在清单</text>
+    <text x="936" y="620" font-size="8" fill="#57606a">不可编辑 + 说明原因</text>
+  </g>
+  <text x="1160" y="590" font-size="9" fill="#57606a">三种样子 ⇒ 一个组件</text>
+
+  <rect x="546" y="696" width="810" height="140" rx="10" fill="#ffffff" stroke="#1a7f37"/>
+  <text x="560" y="716" font-size="10.5" font-weight="700" fill="#1a7f37">拆出来②：右栏那一行「勾选工具」</text>
+  <g font-size="9">
+    <rect x="560" y="726" width="180" height="24" rx="5" fill="#ffffff" stroke="#e1e4e8"/><rect x="566" y="732" width="12" height="12" rx="3" fill="#1f6feb"/><text x="584" y="742">读取文件</text><text x="560" y="770" font-size="8" fill="#57606a">已勾</text>
+    <rect x="758" y="726" width="180" height="24" rx="5" fill="#f6f8fa" stroke="#e1e4e8"/><rect x="764" y="732" width="12" height="12" rx="3" fill="#8b949e"/><text x="782" y="742" fill="#8b949e">shell</text><text x="890" y="742" font-size="8" fill="#8b949e">BASE</text><text x="758" y="770" font-size="8" fill="#57606a">锁定·移不掉</text>
+    <rect x="956" y="726" width="180" height="24" rx="5" fill="#fff5f5" stroke="#f0c0c0"/><rect x="962" y="732" width="12" height="12" rx="3" fill="#ffffff" stroke="#cf222e"/><text x="980" y="742" fill="#a40e26">ghost_tool</text><text x="956" y="770" font-size="8" fill="#57606a">失效·标红</text>
+  </g>
+  <text x="1160" y="740" font-size="9" fill="#57606a">三种样子 ⇒ 一个组件</text>
+
+  <!-- ═══════════ C · 关系 ═══════════ -->
+  <rect x="24" y="854" width="1352" height="330" rx="12" fill="#fbfcfd" stroke="#d0d7de"/>
+  <text x="40" y="880" font-size="14" font-weight="700" fill="#1f2328">关系区（现在一整块 448 行）</text>
+
+  <rect x="40" y="892" width="430" height="230" rx="10" fill="#ffffff" stroke="#8b949e"/>
+  <text x="52" y="912" font-size="10" font-weight="700" fill="#1f2328">关系</text>
+  <g font-size="9">
+    <text x="52" y="932" font-weight="700" fill="#57606a">父任务 · 1</text>
+    <rect x="52" y="938" width="406" height="20" rx="4" fill="#ffffff" stroke="#e1e4e8"/><text x="60" y="952">写代码</text><text x="380" y="952" font-size="8" fill="#1a7f37">成功</text>
+    <text x="52" y="974" font-weight="700" fill="#57606a">取代 · 2</text>
+    <rect x="52" y="980" width="406" height="20" rx="4" fill="#ffffff" stroke="#e1e4e8"/><text x="60" y="994">写代码 v1</text><text x="380" y="994" font-size="8" fill="#8b949e">已取消</text>
+    <rect x="52" y="1002" width="406" height="20" rx="4" fill="#ffffff" stroke="#e1e4e8"/><text x="60" y="1016">写代码 v0</text><text x="380" y="1016" font-size="8" fill="#8b949e">已取消</text>
+    <text x="52" y="1038" font-weight="700" fill="#57606a">依赖 · 1</text>
+    <rect x="52" y="1044" width="406" height="20" rx="4" fill="#fff5f5" stroke="#f0c0c0"/><text x="60" y="1058" fill="#a40e26">设计接口</text><text x="360" y="1058" font-size="8" fill="#cf222e">失败 → 已建阻碍</text>
+    <text x="52" y="1080" font-weight="700" fill="#57606a">相关 · 3　参考 · 0　约束 · 0</text>
+    <rect x="52" y="1086" width="406" height="20" rx="4" fill="#fafbfc" stroke="#e1e4e8" stroke-dasharray="3 3"/><text x="60" y="1100" font-size="8.5" fill="#8b949e">这一组没有条目（空态）</text>
+  </g>
+
+  <path d="M470 1000 H 512" stroke="#8b949e" stroke-width="1.5" fill="none"/>
+  <path d="M512 940 V 1080" stroke="#8b949e" stroke-width="1.5" fill="none"/>
+  <path d="M512 960 H 546 M512 1060 H 546" stroke="#8b949e" stroke-width="1.5" fill="none"/>
+
+  <rect x="546" y="892" width="810" height="140" rx="10" fill="#ffffff" stroke="#8250df"/>
+  <text x="560" y="912" font-size="10.5" font-weight="700" fill="#8250df">拆出来①：一组（标题 + 若干行 / 空）</text>
+  <g font-size="9">
+    <rect x="560" y="922" width="230" height="90" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="572" y="940" font-weight="700" fill="#57606a">取代 · 2</text>
+    <rect x="568" y="946" width="214" height="20" rx="4" fill="#ffffff" stroke="#e1e4e8"/><text x="576" y="960">写代码 v1</text>
+    <rect x="568" y="968" width="214" height="20" rx="4" fill="#ffffff" stroke="#e1e4e8"/><text x="576" y="982">写代码 v0</text>
+    <text x="572" y="1002" font-size="8" fill="#57606a">有内容</text>
+    <rect x="806" y="922" width="230" height="90" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="818" y="940" font-weight="700" fill="#57606a">参考 · 0</text>
+    <rect x="814" y="950" width="214" height="44" rx="6" fill="#fafbfc" stroke="#e1e4e8" stroke-dasharray="3 3"/>
+    <text x="826" y="976" font-size="8.5" fill="#8b949e">还没有条目</text>
+    <text x="818" y="1002" font-size="8" fill="#57606a">空态</text>
+  </g>
+  <text x="1052" y="940" font-size="9" fill="#57606a">两种样子 ⇒ 一个组件</text>
+  <text x="1052" y="958" font-size="9" fill="#57606a">（六种关系共用它）</text>
+
+  <rect x="546" y="1042" width="810" height="140" rx="10" fill="#ffffff" stroke="#1a7f37"/>
+  <text x="560" y="1062" font-size="10.5" font-weight="700" fill="#1a7f37">拆出来②：一行（标题 + 状态 + 方向）</text>
+  <g font-size="9">
+    <rect x="560" y="1072" width="250" height="26" rx="5" fill="#ffffff" stroke="#e1e4e8"/><text x="568" y="1089">写代码 v1</text><text x="700" y="1089" font-size="8" fill="#8b949e">→ 取代了</text><text x="790" y="1089" font-size="8" fill="#8b949e">已取消</text>
+    <text x="560" y="1116" font-size="8" fill="#57606a">普通</text>
+    <rect x="828" y="1072" width="250" height="26" rx="5" fill="#fafbfc" stroke="#1f6feb"/><text x="836" y="1089">设计接口</text><text x="948" y="1089" font-size="8" fill="#cf222e">失败</text><text x="1046" y="1089" font-size="9" fill="#cf222e">✕</text>
+    <text x="828" y="1116" font-size="8" fill="#57606a">鼠标移上去（出现 ✕）</text>
+  </g>
+  <text x="1096" y="1088" font-size="9" fill="#57606a">两种样子 ⇒ 一个组件</text>
+
+  <!-- ═══════════ D · 权限两轴 ═══════════ -->
+  <rect x="24" y="1200" width="1352" height="250" rx="12" fill="#fbfcfd" stroke="#d0d7de"/>
+  <text x="40" y="1226" font-size="14" font-weight="700" fill="#1f2328">卡片 / 工具两轴（现在一整块 437 行）</text>
+
+  <rect x="40" y="1238" width="430" height="180" rx="10" fill="#ffffff" stroke="#8b949e"/>
+  <text x="52" y="1258" font-size="10" font-weight="700" fill="#1f2328">权限</text>
+  <text x="52" y="1280" font-size="9" fill="#57606a">卡片</text>
+  <g>
+    <rect x="96" y="1268" width="60" height="22" rx="5" fill="#1f6feb"/><text x="112" y="1283" font-size="9" fill="#ffffff">只读</text>
+    <rect x="160" y="1268" width="60" height="22" rx="5" fill="#ffffff" stroke="#e1e4e8"/><text x="176" y="1283" font-size="9">可写</text>
+    <rect x="224" y="1268" width="60" height="22" rx="5" fill="#ffffff" stroke="#e1e4e8"/><text x="240" y="1283" font-size="9">全权</text>
+  </g>
+  <text x="52" y="1318" font-size="9" fill="#57606a">工具</text>
+  <g>
+    <rect x="96" y="1306" width="60" height="22" rx="5" fill="#ffffff" stroke="#e1e4e8"/><text x="112" y="1321" font-size="9">读</text>
+    <rect x="160" y="1306" width="60" height="22" rx="5" fill="#1f6feb"/><text x="176" y="1321" font-size="9" fill="#ffffff">写</text>
+    <rect x="224" y="1306" width="60" height="22" rx="5" fill="#ffffff" stroke="#e1e4e8"/><text x="240" y="1321" font-size="9">执行</text>
+  </g>
+  <rect x="52" y="1344" width="392" height="56" rx="8" fill="#f6f8fa"/>
+  <text x="62" y="1364" font-size="8.5" fill="#57606a">两轴正交：卡片只读 + 工具可写 是合法的组合</text>
+  <text x="62" y="1382" font-size="8.5" fill="#57606a">改一条轴不影响另一条</text>
+
+  <path d="M470 1330 H 512" stroke="#8b949e" stroke-width="1.5" fill="none"/>
+  <path d="M512 1290 V 1380" stroke="#8b949e" stroke-width="1.5" fill="none"/>
+  <path d="M512 1300 H 546" stroke="#8b949e" stroke-width="1.5" fill="none"/>
+
+  <rect x="546" y="1250" width="810" height="160" rx="10" fill="#ffffff" stroke="#1f6feb"/>
+  <text x="560" y="1270" font-size="10.5" font-weight="700" fill="#1f6feb">拆出来：一条轴的控件（两轴共用它）</text>
+  <g font-size="9">
+    <rect x="560" y="1282" width="230" height="90" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="572" y="1300" font-size="9" fill="#57606a">卡片</text>
+    <rect x="572" y="1308" width="56" height="22" rx="5" fill="#1f6feb"/><text x="586" y="1323" font-size="9" fill="#ffffff">只读</text>
+    <rect x="632" y="1308" width="56" height="22" rx="5" fill="#ffffff" stroke="#e1e4e8"/><text x="646" y="1323" font-size="9">可写</text>
+    <rect x="692" y="1308" width="56" height="22" rx="5" fill="#ffffff" stroke="#e1e4e8"/><text x="706" y="1323" font-size="9">全权</text>
+    <text x="572" y="1348" font-size="8" fill="#57606a">选中项 = 蓝底白字</text>
+    <rect x="806" y="1282" width="230" height="90" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="818" y="1300" font-size="9" fill="#57606a">工具</text>
+    <rect x="818" y="1308" width="56" height="22" rx="5" fill="#ffffff" stroke="#e1e4e8"/><text x="832" y="1323" font-size="9">读</text>
+    <rect x="878" y="1308" width="56" height="22" rx="5" fill="#1f6feb"/><text x="892" y="1323" font-size="9" fill="#ffffff">写</text>
+    <rect x="938" y="1308" width="56" height="22" rx="5" fill="#ffffff" stroke="#e1e4e8"/><text x="952" y="1323" font-size="9">执行</text>
+    <text x="818" y="1348" font-size="8" fill="#57606a">同一个控件、换标签与选中项</text>
+  </g>
+  <text x="1052" y="1300" font-size="9" fill="#57606a">两轴都用它</text>
+  <text x="1052" y="1318" font-size="9" fill="#57606a">⇒ 一个组件</text>
+
+  <!-- 底部说明 -->
+  <rect x="24" y="1464" width="1352" height="96" rx="10" fill="#f0f6ff" stroke="#1f6feb"/>
+  <text x="44" y="1488" font-size="12" font-weight="700" fill="#0a3069">怎么看这张图</text>
+  <text x="44" y="1510" font-size="11" fill="#1f2328">左边 = 现在这一整块的样子；右边 = 要从它里面单独拿出来的那颗东西。右边每个方框里并排放的几种样子，都是<tspan font-weight="700">同一个东西因为参数不同而呈现的样子</tspan>。</text>
+  <text x="44" y="1532" font-size="11" fill="#1f2328">所以「拆出来」不是把页面切成几块，而是：<tspan font-weight="700">这一颗东西自己有几种样子、会被单独改</tspan>，就把它单独拿出来。</text>
+  <text x="44" y="1552" font-size="10.5" fill="#57606a">没有画在右边的部分（栏宽、标题栏、画布底色、保存条）不拆 —— 它们只有一种样子。</text>
+</svg>
+
