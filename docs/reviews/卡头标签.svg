@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="230" viewBox="0 0 640 230" font-family="Segoe UI, Microsoft YaHei, sans-serif">
+  <rect x="1" y="1" width="638" height="228" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+
+  <text x="20" y="30" font-size="12" font-weight="700" fill="#1f2328">卡头那一行：一个组件，颜色由外部给</text>
+
+  <!-- 第一行：真实排布 -->
+  <text x="20" y="58" font-size="10" fill="#57606a">实际排布（状态按钮在左，标签在右，标签宽度不影响状态按钮）</text>
+
+  <rect x="20" y="68" width="600" height="40" rx="8" fill="#fafbfc" stroke="#e1e4e8"/>
+  <rect x="32" y="78" width="62" height="20" rx="999" fill="#ddf4ff" stroke="#1f6feb"/>
+  <text x="42" y="92" font-size="9.5" fill="#0a3069">● 处理中</text>
+  <text x="106" y="92" font-size="9.5" font-family="Consolas,monospace" fill="#57606a">DE-03</text>
+  <rect x="146" y="78" width="40" height="20" rx="999" fill="#eef6ff" stroke="#cfe4ff"/>
+  <text x="154" y="92" font-size="9.5" fill="#1f6feb">设计</text>
+  <rect x="192" y="78" width="40" height="20" rx="999" fill="#f6f8fa" stroke="#e1e4e8"/>
+  <text x="200" y="92" font-size="9.5" fill="#57606a">核心</text>
+  <rect x="238" y="78" width="66" height="20" rx="999" fill="#f6f8fa" stroke="#e1e4e8"/>
+  <text x="246" y="92" font-size="9.5" fill="#57606a">功能设计</text>
+
+  <!-- 第二行：三种形态 -->
+  <text x="20" y="136" font-size="10" fill="#57606a">同一个组件的三种形态（shape × tone）</text>
+
+  <text x="20" y="164" font-size="9.5" font-family="Consolas,monospace" fill="#57606a">DE-03</text>
+  <text x="20" y="182" font-size="9" fill="#8b949e">shape=card-id · tone=无</text>
+
+  <rect x="140" y="148" width="56" height="26" rx="999" fill="#eef6ff" stroke="#cfe4ff"/>
+  <text x="152" y="166" font-size="11" fill="#1f6feb">设计</text>
+  <text x="140" y="192" font-size="9" fill="#8b949e">shape=badge · tone=design</text>
+
+  <rect x="300" y="148" width="56" height="26" rx="999" fill="#fff8f0" stroke="#f0dcab"/>
+  <text x="312" y="166" font-size="11" fill="#7d4e00">工作</text>
+  <text x="300" y="192" font-size="9" fill="#8b949e">shape=badge · tone=work</text>
+
+  <rect x="460" y="148" width="120" height="26" rx="999" fill="#f6f8fa" stroke="#e1e4e8"/>
+  <text x="472" y="166" font-size="11" fill="#57606a">核心</text>
+  <text x="512" y="166" font-size="8.5" fill="#8b949e" font-family="Consolas,monospace">↔ 悬停看全文</text>
+  <text x="460" y="192" font-size="9" fill="#8b949e">长文案：容器截断，不折行</text>
+
+  <text x="20" y="216" font-size="9" fill="#8250df">颜色只有一处真值：组件里没有色表。加一个新颜色 = 加 CSS 规则 + 调用点传新 tone，组件不改。</text>
+</svg>

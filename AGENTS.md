@@ -14,7 +14,7 @@
 **先读 `docs/交付.md`** —— 交接说明：插件本体、构建/验证入口，以及**所有非插件文件**
 （隔离环境、启动 web、演示数据、散落的探针脚本与截图、遗留 worktree）。
 
-⚠ **`docs/设计.md` 是 2026-11-23 之前的契约**，之后的功能（折叠 / 归组 / 列组件化 / 取消折栏 /
+⚠ **`docs/archive/设计.md` 是 2026-11-23 之前的契约**，之后的功能（折叠 / 归组 / 列组件化 / 取消折栏 /
 工具清单全量 / 模板授权页 / 档位提到左栏）**都没有写进去** ⇒ 它可能出错，也可能不符合用户期望。
 判断依据的顺序见本文第六节：**用户原话 > 代码+测试 > `docs/交付.md` > 旧 docs**。
 
@@ -410,13 +410,14 @@ Test-Path node_modules/@deepseek-ai/cordis/lib/types/index.d.ts
 开发/taskboard3/
 ├─ AGENTS.md              本文
 ├─ docs/
+│  ├─ README.md            ⭐ 索引：哪份有效 / 哪份过期 / 哪些路径不能动
+│  ├─ reviews/             ⭐ 需求与设计：一个 md 一个行为 + 同名文件夹装下层；界面 svg 放 md 旁边
+│  │                       （issue #9–#15 迁来的都在这：任务板 / 卡状态 / 卡关系 / 卡类别和领域 / 卡模板 / 工作空间 / 卡具有行为）
+│  ├─ packages/            ⭐ 分包 · 契约 · 接口（复用 / 分包 / 契约与接口 / 渲染注册表 / action 渲染映射 / 组件清单）
+│  ├─ meetings/            讨论源文件（ARCHIVE / BEHAVIOR-POOL / PACKAGES / SPLIT-REVIEW / UI46-* / 设计裁决）
+│  ├─ archive/             已否决 / 被取代（设计.md、权限模式方案.md、通道方案.md、同层多卡布局调研.md）
 │  ├─ 交付.md              ⭐ 交接说明（插件本体 + 构建/验证 + 所有非插件文件）；**先读这个**
-│  ├─ 设计.md              ⚠ 11-23 之前的契约，之后的功能没写进去（见 §一）
-│  ├─ 通道方案.md          Host↔Client 通道选型的调研（HTTP 路由 vs Typert Remote）
-│  ├─ 权限两轴.md          工具权限的两个轴（core 的 UI 权限 / dsh 的 agent 权限）
-│  ├─ 渲染注册表.md        渲染器注册表的设计
-│  ├─ 组件清单.md          客户端组件清单
-│  └─ agent身份.md         dsh 里能拿到什么 agent 身份（holder 用）
+│  └─ 计划.md              未完成事项
 ├─ package.json            根 scripts
 ├─ pnpm-workspace.yaml
 ├─ tsconfig.base.json      ⭐ 全局编译选项（唯一的配置来源）
@@ -431,7 +432,7 @@ Test-Path node_modules/@deepseek-ai/cordis/lib/types/index.d.ts
    ├─ dsh-core/            Host 侧公共设施
    ├─ dsh-tools/           AI 工具的 DSH 适配（`ctx.tools.register`）
    ├─ dsh-agent-guard/     DSH 专属：agent 工具档位守卫 + `GET /api/tools`
-   ├─ dsh-agent-loop/      DSH 专属：未读上下文注入 + 无人值守工作泵（#9 动机 1；裁定见 `docs/ARCHIVE.md` §5）
+   ├─ dsh-agent-loop/      DSH 专属：未读上下文注入 + 无人值守工作泵（#9 动机 1；裁定见 `docs/meetings/ARCHIVE.md` §5）
    ├─ dsh/                 Host 半边（HTTP + 命令 + SSE(临时)）
    │                       （路由按组在 `src/http/`；`src/http.ts` 是 29 行转发层）
    ├─ dsh-client/          客户端 UI·通用链（右侧工作区 + 侧栏 + 输入框 + 悬停浮层 + 领卡档位）
@@ -452,7 +453,7 @@ Test-Path node_modules/@deepseek-ai/cordis/lib/types/index.d.ts
 | `dsh-core` | Host 侧公共设施（HTTP 应答、错误映射等） | ❌ |
 | `dsh-tools` | `@taskboard/tools` 的 DSH 适配（`ctx.tools.register`） | ❌ |
 | `dsh-agent-guard` | **DSH 专属**：agent 工具档位守卫 + `GET /api/tools`（MCP 不提供这一层） | ❌ |
-| `dsh-agent-loop` | **DSH 专属**：与消息循环接触的两件事 —— 未读上下文注入（不唤醒）+ 无人值守工作泵（followup）（#9 动机 1，`docs/ARCHIVE.md` §5） | ✅ 插件行 |
+| `dsh-agent-loop` | **DSH 专属**：与消息循环接触的两件事 —— 未读上下文注入（不唤醒）+ 无人值守工作泵（followup）（#9 动机 1，`docs/meetings/ARCHIVE.md` §5） | ✅ 插件行 |
 | `dsh` | HTTP 路由 + 命令 + SSE(临时) + `GET /api/tool-policy` | ❌ |
 | `dsh-client` | 客户端 UI·通用链（任务板本体视图；2026-11-27 拆出权限链） | ✅ 插件行 |
 | `dsh-permissions` | 客户端 UI·权限链（inj `taskboard3AgentGuard`，守卫行不在则不激活） | ✅ 插件行 |
@@ -488,6 +489,56 @@ pnpm install
 
 ---
 
+## 四·五、⚠ 文档的四类职责（用户 `2026-12-01`）
+
+`docs/` 不是杂物间。**每份文档只准承担一个职责**，放错地方比不写更坏——因为读的人会按位置判断它的时效。
+
+| 文件夹 | 只回答什么 | **不准**放什么 | 谁在读 |
+|---|---|---|---|
+| `docs/reviews/` | **要什么行为、什么约束**（动机 + 设计 + 落地） | 包怎么分、接口长什么样 | 想知道"为什么有这个"的人 |
+| `docs/packages/` | **怎么组织成包、靠什么接**（复用 → 分包 → 契约 · 接口） | 需求从哪来、为什么用户要它 | 想知道"改动该落在哪"的人 |
+| `docs/meetings/` | 讨论源文件（历史过程） | 现行结论（结论要进 reviews） | 想知道"当时怎么吵出来的" |
+| `docs/archive/` | **已否决 / 被取代** 的方案 | 任何仍然有效的规则 | 想知道"为什么现在不是那样" |
+| `docs/` 根 | `README.md`（索引）· `交付.md`（交接）· `计划.md`（待办） | 任何专项设计 | 所有人 |
+
+### 一条行为的生命周期
+
+```
+① 先在 docs/reviews/ 写它的 md（动机 / 设计 / 所以要什么 / 落地）
+② 它需要更底层的东西 ⇒ 开同名文件夹，一行为一 md，递归下去
+③ 需要界面 ⇒ 在同一个文件夹放 <同名>.svg，正文里引用它
+   （**界面就是设计，没有单独的"界面"字段**）
+④ 它的形状要跨包 ⇒ 登记到 docs/packages/契约与接口.md
+⑤ 它落在哪个包 ⇒ 更新 docs/packages/分包.md
+```
+
+**反过来不成立**：不许先在 `packages/` 里描述一个包，再回头去 `reviews/` 补动机。
+
+### 不要手写派生物（用户 `2026-12-01`）
+
+下面这些东西**只有提交后才成立**，所以是 Action 的产物，**不进仓库**：
+
+| 派生物 | 为什么不能手写 |
+|---|---|
+| 行为总表（"现在一共多少条行为"） | 只有扫一遍全部 md 才知道；手写必然和实际漂 |
+| 依赖 DAG 图 | 每次提交都变；仓库存的图永远停留在某一次提交 |
+
+⇒ 需要看的时候去 CI 的 artifact（保留 90 天）。**手写的派生文件等于第二份真值。**
+
+### 移动文档时必须同时改引用
+
+有 4 个文件被工作流写死路径（`.github/workflows/*.yml` 的 `cat`）：
+
+```
+docs/meetings/ARCHIVE.md · BEHAVIOR-POOL.md · PACKAGES.md · SPLIT-REVIEW.md
+```
+
+移动它们必须同步改 YAML，否则工作流读到空文件。
+移动任何文档后都要**全仓搜一遍旧路径**（含 `packages/*/src` 里的注释、`README.md`、本文件），
+否则就是在制造"悬空引用"——而那正是 `reviews/` 想消灭的东西。
+
+---
+
 ## 五、⚠ 临时脚手架（将来要拆）
 
 这两个是**用户明确要求的原型期产物**，不是永久架构：
@@ -505,7 +556,7 @@ pnpm install
 
 **这个仓库的每一条设计决定，最终都来自用户原话。**
 
-- `docs/设计.md` 第四节记了**四条**最关键的裁定（状态转移、claim 语义、未读标记、工具权限）
+- `docs/archive/设计.md` 第四节记了**四条**最关键的裁定（状态转移、claim 语义、未读标记、工具权限）
 - 代码注释里标 `用户 \`2026-11-13\`：` 的地方是**用户原话的时间锚**
 
 **⚠ 判据：用户原话 > 任何转写 / 文档 > 我们的推断。**
@@ -528,7 +579,7 @@ pnpm install
 | **GitHub 流程变了** | §八 |
 
 **⚠ 不要在这里写「当前状态」**（比如「现在有 149 个测试」）—— 那是事实，会漂。
-**状态在 `docs/设计.md`。**
+**状态在 `docs/archive/设计.md`。**
 
 ---
 
@@ -538,11 +589,11 @@ pnpm install
 
 ### 8.1 讨论存档（防会话压缩丢失）
 
-- 源文件：`docs/ARCHIVE.md`
+- 源文件：`docs/meetings/ARCHIVE.md`
 - 工作流：`.github/workflows/archive-discussion.yml`
-- 触发：push 修改 `docs/ARCHIVE.md`，或手动 `workflow_dispatch`
+- 触发：push 修改 `docs/meetings/ARCHIVE.md`，或手动 `workflow_dispatch`
 - 行为：按标题 `taskboard3 会话存档` 创建或更新 Discussion（分类 `General`）
-- **需要留档的指令先写进 `docs/ARCHIVE.md` 再 push；只写在聊天里不算**
+- **需要留档的指令先写进 `docs/meetings/ARCHIVE.md` 再 push；只写在聊天里不算**
 - 会话被压缩后：先读这个 Discussion / 文件，再动手
 
 ### 8.2 CI
@@ -563,8 +614,8 @@ pnpm install
 
 - **禁止用 MCP（用户账号）发 Discussion / Issue 评论**
 - 要发东西就落地成文件，再走 `github-actions[bot]` 工作流：
-  - 讨论：`docs/ARCHIVE.md` → `archive-discussion.yml`
-  - 分包讨论：`docs/PACKAGES.md` → `packages-discussion.yml`
+  - 讨论：`docs/meetings/ARCHIVE.md` → `archive-discussion.yml`
+  - 分包讨论：`docs/meetings/PACKAGES.md` → `packages-discussion.yml`
   - Issue 评论：`bot-issue-write.yml`（workflow_dispatch，纯内存输入 `issue` + `body`，不落文件；重复触发会先清掉该 issue 旧的 bot 评论）
 - 发完看 `author`：必须是 `github-actions`，不是 `zms9110750`
 
@@ -631,6 +682,8 @@ git config user.email '362192127+zms-agent-bot[bot]@users.noreply.github.com'
 - issue：开 issue 描述问题，**link 相关 issue / 讨论**；由 AI 起草的正文注明 AI 作者（issue 经 MCP 建立时会显示为 owner 账号，正文首段声明）
 - PR：body 里 **link 那个 issue**（`Closes #N` 或引用），说明改动如何回应问题
 - 本规则适用于功能与修复类 PR；纯会话存档类 docs 推送不在此列
+
+
 
 
 

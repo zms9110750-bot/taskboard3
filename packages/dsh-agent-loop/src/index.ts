@@ -6,7 +6,7 @@
  * 任务板的卡会被**用户**改（回答 / 补充 / 改状态），而 agent 的消息循环不会自己醒过来看。
  * 反过来，用户不在时 agent 也不会自己继续推进「提交 / 处理中」的工作卡。
  *
- * ## 用户裁定（`docs/ARCHIVE.md` §5，2026-11-28）—— 唤醒机制**已否决**
+ * ## 用户裁定（`docs/meetings/ARCHIVE.md` §5，2026-11-28）—— 唤醒机制**已否决**
  *
  * > **唤醒机制否决。** 替代设计：
  * > · **用户值守**：用户作答后**直接在输入栏聊天**进入消息循环，无需任何唤醒。
@@ -455,3 +455,4 @@ export function apply(ctx: ApplyContext, config: Config = {}): void {
 
 export { unreadDigestOf, unreadKeyOf, workDigestOf, WORK_DIGEST_LIMIT } from './pure/loop-judgment.ts';
 export type { LoopCard, UnreadDigest } from './pure/loop-judgment.ts';
+

@@ -1,6 +1,6 @@
 # `@taskboard/dsh-agent-loop`
 
-任务板与 **DSH 消息循环**接触的那一行。用户裁定见 `docs/ARCHIVE.md` §5（`2026-11-28`，#9 动机 1）：
+任务板与 **DSH 消息循环**接触的那一行。用户裁定见 `docs/meetings/ARCHIVE.md` §5（`2026-11-28`，#9 动机 1）：
 **唤醒机制否决**，改成「未读注入 + 工作泵」两件事；两件事都只在消息循环层面发生。
 
 ## 它做什么
@@ -88,3 +88,4 @@ node --test "packages/dsh-agent-loop/test/**/*.test.ts"
 - `test/loop-judgment.test.ts` —— 纯模块全覆盖（未读 / 工作两类判定的正反例、去重键、5 条上限）。
 - `test/apply.test.ts` —— `apply` 形状：注入只在未读时发生、followup 只在泵开且有卡时发生、
   `pump=false` 全静默、bus 订阅与定时器随 `effect` 清理、在飞标记与 5 分钟兜底。
+

@@ -102,7 +102,7 @@
     - id: taskboard3-permissions
       name: '@taskboard/dsh-permissions'
 
-    # ⑧ 消息循环（#9 动机 1「无人值守」的宿主侧机制；裁定见 docs/ARCHIVE.md §5）
+    # ⑧ 消息循环（#9 动机 1「无人值守」的宿主侧机制；裁定见 docs/meetings/ARCHIVE.md §5）
     #
     #    与 DSH 消息循环接触的两件事：
     #      ① 未读注入：写卡事件 ⇒ 重拉 ⇒「用户改过、AI 未读」的卡 `agent.inject`（**不唤醒**）
@@ -112,3 +112,4 @@
     #    `agents` 服务是惰性 `ctx.get` 的，不在这行的静态 inject 里（见包内 src/index.ts 文件头）。
     - id: taskboard3-agent-loop
       name: '@taskboard/dsh-agent-loop'
+

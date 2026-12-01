@@ -55,7 +55,7 @@ const buttons = buttonsOf(card.template.kind, card.status, 'user');
 
 ## 数据通道
 
-**HTTP 路由**，不是 Typert Remote。理由见 `docs/通道方案.md`：Typert 的代码
+**HTTP 路由**，不是 Typert Remote。理由见 `docs/archive/通道方案.md`：Typert 的代码
 生成器不随 DSH 安装分发，第三方插件作者拿不到那条链。
 
 ```
@@ -159,3 +159,4 @@ node --test packages/dsh-client/test/*.test.ts
 
 - `@taskboard/protocol` —— 状态词表、按钮表、转移判定
 - React —— 由宿主提供，**不是本包依赖**
+
