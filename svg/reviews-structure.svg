@@ -50,7 +50,7 @@
   <!-- node 长待办 -->
   <rect x="596" y="130" width="180" height="54" rx="9" fill="#ffffff" stroke="#1f6feb" stroke-width="2.2"/>
   <text x="610" y="152" font-size="11.5" font-weight="700" fill="#1f2328">长待办</text>
-  <text x="610" y="170" font-size="9.5" fill="#57606a">已采纳 · 无界面变化</text>
+  <text x="610" y="170" font-size="9.5" fill="#57606a">已采纳 · 设计图在同目录</text>
 
   <!-- edges to children -->
   <g stroke="#1f6feb" stroke-width="2" fill="none">
@@ -90,10 +90,11 @@
   <g font-size="10.5" fill="#1f2328">
     <text x="40" y="650">① 「所以要什么」列了，但同名文件夹里没有对应 md　　⇒ 红（结构断裂）</text>
     <text x="40" y="672">② 「依赖」指向的名字解析不到任何 md　　　　　　　　　⇒ 红（悬空引用）</text>
-    <text x="40" y="694">③ 「界面」列出的 svg / png 不存在　　　　　　　　　　⇒ 红（设计图挂空比没有更坏）</text>
+    <text x="40" y="694">③ md 里引用的 svg 不存在　　　　　　　　　　　　　　⇒ 红（设计图挂空比没有更坏）</text>
     <text x="40" y="716">④ 父子边或依赖边成环　　　　　　　　　　　　　　　　⇒ 红（依赖自相矛盾）</text>
     <text x="40" y="738">⑤ 通过的：渲染 Mermaid → SVG + dag.json + 校验报告，放进 artifact</text>
   </g>
   <text x="700" y="738" font-size="11" font-weight="700" fill="#cf222e">retention-days: 90（不进仓库）</text>
   <text x="40" y="772" font-size="10" fill="#57606a">为什么图不进仓库：它是派生物，每次提交都会变；仓库存的图永远停留在某一次提交，看的人分不清是不是最新。</text>
 </svg>
+
