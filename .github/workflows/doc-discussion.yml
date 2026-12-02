@@ -70,9 +70,11 @@ jobs:
           body=$(cat "$DOC_FILE")
 
           if [ -n "$existing" ]; then
-            echo "同名讨论已存在，追加评论"
+            # 同名讨论已存在 ⇒ **改正文**，不追加评论。
+            # 追加评论会把"规则/目录"变成一个新楼层，而楼层是留给"一条一个节点"的（用户 2026-12-02）。
+            echo "同名讨论已存在，更新正文"
             gh api graphql \
-              -f query='mutation($id:ID!,$body:String!){addDiscussionComment(input:{discussionId:$id,body:$body}){comment{url}}}' \
+              -f query='mutation($id:ID!,$body:String!){updateDiscussion(input:{discussionId:$id,body:$body}){discussion{url}}}' \
               -f id="$existing" -f body="$body"
           else
             echo "创建新讨论"
